@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoScan – Başlangıç</title>
+<!-- Barkod okuma kütüphanesi -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f2f6f2; color: #1d2b1f; }
+  header { background: #2e7d32; color: white; padding: 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; }
+  .kart { background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  button { background: #2e7d32; color: white; border: none; border-radius: 8px; padding: 12px 16px; font-size: 1rem; cursor: pointer; width: 100%; margin-top: 8px; }
+  button.ikincil { background: #e0e0e0; color: #1d2b1f; }
+  input { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; }
+  #reader { width: 100%; margin-top: 8px; }
+  .gizli { display: none; }
+  .urun-baslik { display: flex; gap: 12px; align-items: center; }
+  .urun-baslik img { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; background: #fafafa; }
+  .etiket { display: inline-block; background: #e8f5e9; border-radius: 6px; padding: 4px 8px; margin: 4px 4px 0 0; font-size: .9rem; }
+  .uyari { background: #fff8e1; border-left: 4px solid #f9a825; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: .9rem; }
+  .malzeme-secim { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .malzeme-secim button { margin-top: 0; }
+  small { color: #5f6f61; }
+</style>
+</head>
+<body>
+
+<header><h1>♻️ EcoScan</h1><small style="color:#dcedc8">Ürününü okut, ambalajını öğren</small></header>
+
+<main>
+  <!-- 1. Barkod okutma -->
+  <div class="kart">
+    <button id="kameraBtn">📷 Kamerayla barkod okut</button>
+    <div id="reader"></div>
+    <p style="margin:12px 0 4px">veya barkodu elle yaz:</p>
+    <input id="barkodInput" type="text" inputmode="numeric" placeholder="ör. 8690504158912">
+    <button id="araBtn" class="ikincil">Ara</button>
+  </div>
+
+  <!-- 2. Sonuç -->
+  <div id="sonuc" class="kart gizli"></div>
+
+  <!-- 3. Ürün bulunamazsa / ambalaj bilinmiyorsa: elle malzeme seçimi -->
+  <div id="elleSecim" class="kart gizli">
+    <p><b>Ambalaj malzemesini seç:</b></p>
+    <div class="malzeme-secim" id="malzemeButonlari"></div>
+  </div>
+
+  <!-- 4. Malzeme bilgisi -->
+  <div id="malzemeBilgi" class="kart gizli"></div>
+</main>
+
+<script>
+// ----------------------------------------------------------------------
+// MALZEME TABLOSU
+// Buradaki SAYISAL değerler (co2) bilerek boş bırakıldı (null).
+// 2. haftada her değeri güvenilir bir kaynaktan (LCA çalışması, resmi
+// rapor) doldurup "kaynak" alanına linkini yazacağız. Kaynağı olmayan
+// hiçbir sayı ekranda gösterilmez.
+// ----------------------------------------------------------------------
+const MALZEMELER = {
+  plastik: {
+    ad: "Plastik (PET vb.)", emoji: "🧴",
+    geriDonusur: "Çoğu PET şişe geri dönüştürülebilir; diğer plastik türlerinde bu değişir.",
+    oneri: "Tekrar doldurulabilir şişe veya depozitolu ambalaj tercih et.",
+    co2: null, kaynak: null
+  },
+  cam: {
+    ad: "Cam", emoji: "🍾",
+    geriDonusur: "Geri dönüştürülebilir; doğru toplanırsa tekrar tekrar cama dönüşebilir.",
+    oneri: "Tek kullanımlık cam ağır olduğu için taşınması yüksek salım yaratabilir; asıl avantajı tekrar kullanıldığında.",
+    co2: null, kaynak: null
+  },
+  metal: {
+    ad: "Metal (alüminyum, teneke)", emoji: "🥫",
+    geriDonusur: "Geri dönüştürülebilir; alüminyum geri dönüşümü yeni üretime göre çok daha az enerji ister.",
+    oneri: "Kutuyu ezmeden, boş ve temiz şekilde metal/ambalaj kutusuna at.",
+    co2: null, kaynak: null
+  },
+  karton: {
+    ad: "Karton / Kâğıt", emoji: "📦",
+    geriDonusur: "Temiz ve kuru ise geri dönüştürülebilir; yağlı/ıslak kâğıt genelde kabul edilmez.",
+    oneri: "Katlayarak kâğıt kutusuna at.",
+    co2: null, kaynak: null
+  }
+};
+
+// Open Food Facts'in malzeme etiketlerini bizim 4 kategoriye çevirir
+function malzemeBul(etiketler) {
+  const metin = etiketler.join(" ").toLowerCase();
+  const bulunan = [];
+  if (/plastic|pet|hdpe|ldpe|polypropylene|pp-5|polystyrene/.test(metin)) bulunan.push("plastik");
+  if (/glass|cam/.test(metin)) bulunan.push("cam");
+  if (/alumin|metal|steel|tin|can/.test(metin)) bulunan.push("metal");
+  if (/cardboard|paper|carton|tetra/.test(metin)) bulunan.push("karton");
+  return bulunan;
+}
+
+const $ = (id) => document.getElementById(id);
+let tarayici = null;
+
+// --- Kamera ---
+$("kameraBtn").addEventListener("click", async () => {
+  if (tarayici) { await kamerayiKapat(); return; }
+  tarayici = new Html5Qrcode("reader", {
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E
+    ]
+  });
+  try {
+    await tarayici.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 260, height: 140 } },
+      async (kod) => { await kamerayiKapat(); $("barkodInput").value = kod; urunAra(kod); }
+    );
+    $("kameraBtn").textContent = "✖ Kamerayı kapat";
+  } catch (e) {
+    tarayici = null;
+    alert("Kamera açılamadı. Tarayıcıya kamera izni verdiğinden ve sayfanın https veya localhost üzerinden açıldığından emin ol.\n\n" + e);
+  }
+});
+
+async function kamerayiKapat() {
+  if (tarayici) { try { await tarayici.stop(); } catch (e) {} tarayici = null; }
+  $("kameraBtn").textContent = "📷 Kamerayla barkod okut";
+}
+
+// --- Elle arama ---
+$("araBtn").addEventListener("click", () => {
+  const kod = $("barkodInput").value.trim();
+  if (kod) urunAra(kod);
+});
+$("barkodInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("araBtn").click(); });
+
+// --- Open Food Facts'ten ürün getir ---
+async function urunAra(kod) {
+  gizle("elleSecim"); gizle("malzemeBilgi");
+  goster("sonuc");
+  $("sonuc").innerHTML = "⏳ Aranıyor: " + kod;
+
+  const alanlar = "product_name,product_name_tr,brands,packagings,packaging_tags,packaging,image_front_small_url,ecoscore_grade,environmental_score_grade";
+  try {
+    const yanit = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kod)}.json?fields=${alanlar}`);
+    const veri = await yanit.json();
+
+    if (veri.status !== 1 || !veri.product) {
+      $("sonuc").innerHTML = `<b>Ürün veritabanında bulunamadı.</b>
+        <div class="uyari">Barkod: ${kod}. Bu ürünü Open Food Facts uygulamasından ekleyerek veritabanına katkı verebilirsin.</div>`;
+      elleSecimiGoster();
+      return;
+    }
+
+    const p = veri.product;
+    const ad = p.product_name_tr || p.product_name || "İsimsiz ürün";
+    const etiketler = [
+      ...(p.packagings || []).map(x => [x.material, x.shape].filter(Boolean).join(" ")),
+      ...(p.packaging_tags || []),
+      p.packaging || ""
+    ].filter(Boolean);
+    const malzemeler = malzemeBul(etiketler);
+    const puan = p.environmental_score_grade || p.ecoscore_grade;
+    const puanGecerli = puan && !["unknown", "not-applicable"].includes(puan);
+
+    $("sonuc").innerHTML = `
+      <div class="urun-baslik">
+        ${p.image_front_small_url ? `<img src="${p.image_front_small_url}" alt="">` : ""}
+        <div><b>${ad}</b><br><small>${p.brands || ""}</small></div>
+      </div>
+      <p style="margin-bottom:4px"><b>Ambalaj (veritabanına göre):</b></p>
+      ${etiketler.length ? etiketler.map(e => `<span class="etiket">${e.replace(/\b[a-z]{2}:/g, "")}</span>`).join("") : "<small>Ambalaj bilgisi girilmemiş.</small>"}
+      ${puanGecerli ? `<p><b>Çevre puanı (Open Food Facts):</b> ${puan.toUpperCase()}</p>` : ""}
+      <p><small>Veri kaynağı: Open Food Facts (gönüllülerce girilir, hata içerebilir)</small></p>`;
+
+    if (malzemeler.length) malzemeBilgisiGoster(malzemeler);
+    else elleSecimiGoster();
+  } catch (e) {
+    $("sonuc").innerHTML = "⚠️ Bağlantı hatası. İnternetini kontrol edip tekrar dene.";
+  }
+}
+
+// --- Elle malzeme seçimi ---
+function elleSecimiGoster() {
+  goster("elleSecim");
+  $("malzemeButonlari").innerHTML = Object.entries(MALZEMELER)
+    .map(([k, m]) => `<button class="ikincil" data-k="${k}">${m.emoji} ${m.ad}</button>`).join("");
+  $("malzemeButonlari").querySelectorAll("button").forEach(b =>
+    b.addEventListener("click", () => malzemeBilgisiGoster([b.dataset.k])));
+}
+
+// --- Malzeme bilgi kartı ---
+function malzemeBilgisiGoster(liste) {
+  goster("malzemeBilgi");
+  $("malzemeBilgi").innerHTML = liste.map(k => {
+    const m = MALZEMELER[k];
+    const sayi = (m.co2 !== null && m.kaynak)
+      ? `<p><b>Karbon etkisi:</b> ${m.co2} <br><small>Kaynak: <a href="${m.kaynak}" target="_blank">${m.kaynak}</a></small></p>`
+      : `<p><small>📊 Sayısal etki verisi henüz eklenmedi (kaynaklı veri eklenecek).</small></p>`;
+    return `<h3 style="margin:0 0 8px">${m.emoji} ${m.ad}</h3>
+      <p>♻️ ${m.geriDonusur}</p>
+      <p>💡 <b>Öneri:</b> ${m.oneri}</p>
+      ${sayi}`;
+  }).join("<hr>");
+}
+
+function goster(id) { $(id).classList.remove("gizli"); }
+function gizle(id) { $(id).classList.add("gizli"); }
+</script>
+</body>
+</html>
