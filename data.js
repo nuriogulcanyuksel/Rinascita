@@ -439,7 +439,7 @@ const METINLER = {
   tr: {
     elleNot: "Kamera barkodu okuyamazsa buraya yazabilirsin; puanda fark yok.",
     sekmeCanta: "Çanta", cantaBaslik: "Geri dönüşüm çantan",
-    cantaAlt: "Evde biriktirdiklerini tara ve çantaya ekle. Geri dönüşüm noktasına gidince “Çantayı boşalttım”a bas; konumun doğrulanırsa puanların yüklenir.",
+    cantaAlt: "Evde biriktirdiklerini tara ve çantaya ekle. Geri dönüşüm kutusuna ya da iade makinesine attıktan sonra “Çantayı boşalttım”a bas; puanların yüklenir.",
     cantaBos: "Çantan boş. Bir ürün tara ve “Çantaya ekle”ye bas.",
     cantayaEkle: "Çantaya ekle", cantayaEklendi: (n) => `Çantaya eklendi (${n} adet)`, adet: "Adet", sil: "Çıkar",
     cantaDolu: (n) => `Çantada en fazla ${n} ambalaj olabilir.`,
@@ -461,9 +461,9 @@ const METINLER = {
     konumIzinYok: "Konum alınamadı. Konum iznini açıp tekrar dene.", yakinHata: "Harita verisine ulaşılamadı. Biraz sonra tekrar dene.",
     tekrarDene: "Tekrar dene", puansizKaydet: "Puansız kaydet", osmEkle: "Bu noktayı haritaya ekle",
     osmNot: "Makine ya da kutu haritada yoksa OpenStreetMap'e ekleyebilirsin; eklenince uygulama onu da tanır.",
-    cantaKural: (r, n) => `Puan, çantayı bir geri dönüşüm noktasının ~${r} m yakınında boşaltınca verilir · günde en fazla ${n} ambalaj puan kazanır.`,
+    cantaKural: (r, n, k) => k ? `Puan, çantayı bir geri dönüşüm noktasının ~${r} m yakınında boşaltınca verilir · günde en fazla ${n} ambalaj puan kazanır.` : `Puan, çantayı boşalttığında verilir · ambalaj başına 10 puan · günde en fazla ${n} ambalaj puan kazanır.`,
     gunlukPuanDoldu: "Bugünkü puan sınırı doldu; fazlası puansız kaydedildi.",
-    dogrulandiKayit: "doğrulandı", dogrulanmadiKayit: "puansız",
+    dogrulandiKayit: "puanlı", dogrulanmadiKayit: "puansız",
     dogrulanmadiNot: "Konum doğrulanmadığı için puan yok, ama kaydın tutuldu.",
     kurallarBaslik: "Puan nasıl kazanılır?",
     thMalzeme: "Malzeme", thSifir: "Sıfırdan", thGeri: "Dönüşümden", thFark: "Fark", birimNot: "Değerler kg CO₂e / kg malzeme.", barkodLbl: "Barkod",
@@ -524,7 +524,7 @@ const METINLER = {
   en: {
     elleNot: "If the camera can't read the barcode, type it here; it earns the same points.",
     sekmeCanta: "Bag", cantaBaslik: "Your recycling bag",
-    cantaAlt: "Scan what you collect at home and add it to the bag. At the recycling point, tap “I emptied my bag”; if your location is verified, you get the points.",
+    cantaAlt: "Scan what you collect at home and add it to the bag. After putting it in a recycling bin or return machine, tap “I emptied my bag” to get your points.",
     cantaBos: "Your bag is empty. Scan a product and tap “Add to bag”.",
     cantayaEkle: "Add to bag", cantayaEklendi: (n) => `Added to bag (${n})`, adet: "Qty", sil: "Remove",
     cantaDolu: (n) => `The bag can hold up to ${n} items.`,
@@ -546,9 +546,9 @@ const METINLER = {
     konumIzinYok: "Couldn't get your location. Allow location access and try again.", yakinHata: "Couldn't reach map data. Try again shortly.",
     tekrarDene: "Try again", puansizKaydet: "Log without points", osmEkle: "Add this point to the map",
     osmNot: "If the machine or bin isn't on the map, you can add it to OpenStreetMap; the app will then recognise it.",
-    cantaKural: (r, n) => `Points are given when you empty the bag within ~${r} m of a recycling point · up to ${n} items a day earn points.`,
+    cantaKural: (r, n, k) => k ? `Points are given when you empty the bag within ~${r} m of a recycling point · up to ${n} items a day earn points.` : `Points are given when you empty the bag · 10 points per item · up to ${n} items a day earn points.`,
     gunlukPuanDoldu: "Today's points limit is reached; the rest was logged without points.",
-    dogrulandiKayit: "verified", dogrulanmadiKayit: "no points",
+    dogrulandiKayit: "points", dogrulanmadiKayit: "no points",
     dogrulanmadiNot: "No points because the location wasn't verified, but your entry was saved.",
     kurallarBaslik: "How to earn points",
     thMalzeme: "Material", thSifir: "From scratch", thGeri: "Recycled", thFark: "Saving", birimNot: "Values in kg CO₂e per kg of material.", barkodLbl: "Barcode",
@@ -609,7 +609,7 @@ const METINLER = {
   it: {
     elleNot: "Se la fotocamera non legge il codice, scrivilo qui; i punti sono gli stessi.",
     sekmeCanta: "Borsa", cantaBaslik: "La tua borsa del riciclo",
-    cantaAlt: "Scansiona ciò che raccogli a casa e aggiungilo alla borsa. Al punto di riciclo tocca “Ho svuotato la borsa”; se la posizione è verificata, ricevi i punti.",
+    cantaAlt: "Scansiona ciò che raccogli a casa e aggiungilo alla borsa. Dopo averlo messo nel contenitore o nella macchina, tocca “Ho svuotato la borsa” per ricevere i punti.",
     cantaBos: "La borsa è vuota. Scansiona un prodotto e tocca “Aggiungi alla borsa”.",
     cantayaEkle: "Aggiungi alla borsa", cantayaEklendi: (n) => `Aggiunto alla borsa (${n})`, adet: "Quantità", sil: "Rimuovi",
     cantaDolu: (n) => `La borsa può contenere al massimo ${n} imballaggi.`,
@@ -631,9 +631,9 @@ const METINLER = {
     konumIzinYok: "Posizione non disponibile. Consenti l'accesso alla posizione e riprova.", yakinHata: "Dati della mappa non raggiungibili. Riprova tra poco.",
     tekrarDene: "Riprova", puansizKaydet: "Registra senza punti", osmEkle: "Aggiungi questo punto alla mappa",
     osmNot: "Se la macchina o il contenitore non è sulla mappa, puoi aggiungerlo a OpenStreetMap; poi l'app lo riconoscerà.",
-    cantaKural: (r, n) => `I punti arrivano quando svuoti la borsa entro ~${r} m da un punto di riciclo · al massimo ${n} imballaggi al giorno danno punti.`,
+    cantaKural: (r, n, k) => k ? `I punti arrivano quando svuoti la borsa entro ~${r} m da un punto di riciclo · al massimo ${n} imballaggi al giorno danno punti.` : `I punti arrivano quando svuoti la borsa · 10 punti per imballaggio · al massimo ${n} imballaggi al giorno danno punti.`,
     gunlukPuanDoldu: "Limite di punti di oggi raggiunto; il resto è registrato senza punti.",
-    dogrulandiKayit: "verificato", dogrulanmadiKayit: "senza punti",
+    dogrulandiKayit: "con punti", dogrulanmadiKayit: "senza punti",
     dogrulanmadiNot: "Nessun punto perché la posizione non è stata verificata, ma la registrazione è salvata.",
     kurallarBaslik: "Come si guadagnano i punti",
     thMalzeme: "Materiale", thSifir: "Da zero", thGeri: "Riciclato", thFark: "Risparmio", birimNot: "Valori in kg CO₂e per kg di materiale.", barkodLbl: "Codice",
@@ -729,5 +729,8 @@ const CANTA_AYAR = {
   hassasiyetM: 150,     // konum bundan daha belirsizse doğrulama yapılmaz
   enFazlaAdet: 100,     // çantadaki en fazla ambalaj
   gunlukPuanliAdet: 100,// günde en fazla bu kadar ambalaj puan kazanır
-  adetPuan: 10          // ambalaj başına puan
+  adetPuan: 10,         // ambalaj başına puan
+  // Konum doğrulaması: Türkiye'deki iade makineleri henüz haritada (OpenStreetMap)
+  // olmadığı için şimdilik kapalı. Açmak için true yap.
+  konumDogrulama: false
 };

@@ -21,9 +21,8 @@ const depo = {
   yaz(anahtar, deger) { try { localStorage.setItem("eco." + anahtar, JSON.stringify(deger)); } catch (e) {} }
 };
 
-const tarayiciDili = (navigator.language || "tr").slice(0, 2);
 const durum = {
-  dil: depo.oku("dil", ["tr", "en", "it"].includes(tarayiciDili) ? tarayiciDili : "tr"),
+  dil: depo.oku("dil", "tr"),                 // varsayılan Türkçe; sağ üstten değiştirilebilir
   ulke: depo.oku("ulke", "TR"),
   kayitlar: depo.oku("kayitlar", []),       // {t, m, v, g, co2, iade, ad, b, k, p}
   bilgiler: depo.oku("bilgiler", []),
@@ -537,7 +536,7 @@ function cantaCiz() {
         <p id="dogrulamaDurum" class="durum" role="status"></p>
         <div id="dogrulamaSecenek"></div>` : ""}
     </div>
-    <div class="kart kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.gunlukPuanliAdet))}</div>`;
+    <div class="kart kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.gunlukPuanliAdet, CANTA_AYAR.konumDogrulama))}</div>`;
   $("canta").querySelectorAll(".canta-satir").forEach(el => {
     const x = durum.canta.find(c => String(c.id) === el.dataset.id);
     el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
@@ -580,6 +579,7 @@ async function cantayiBosalt() {
   const dd = (m, tur) => { $("dogrulamaDurum").textContent = m; $("dogrulamaDurum").className = "durum" + (tur ? " " + tur : ""); };
   $("bosaltBtn").disabled = true; $("dogrulamaSecenek").innerHTML = "";
   const iade = !!($("depozitoOnay") && $("depozitoOnay").checked);
+  if (!CANTA_AYAR.konumDogrulama) { cantayiKaydet(true, iade); return; }   // konum kontrolü kapalı
   const secenekGoster = (konum) => {
     const osm = konum ? `https://www.openstreetmap.org/edit#map=19/${konum[0].toFixed(5)}/${konum[1].toFixed(5)}` : "https://www.openstreetmap.org/";
     $("dogrulamaSecenek").innerHTML = `
@@ -757,7 +757,7 @@ function cuzdanCiz() {
     <div class="kart">
       <h3>${kacis(t("gecmis"))}</h3>
       ${gecmis || `<p class="not">${kacis(t("gecmisBos"))}</p>`}
-      <div class="kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.gunlukPuanliAdet))}</div>
+      <div class="kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.gunlukPuanliAdet, CANTA_AYAR.konumDogrulama))}</div>
       <button id="sifirlaBtn" class="ikincil" type="button">${kacis(t("sifirla"))}</button>
       <div id="sifirlaOnay" class="gizli uyari">${kacis(t("sifirlaOnay"))}
         <div class="satir"><button id="sifirlaEvet" type="button">${kacis(t("evet"))}</button><button id="sifirlaHayir" class="ikincil" type="button">${kacis(t("vazgec"))}</button></div>
