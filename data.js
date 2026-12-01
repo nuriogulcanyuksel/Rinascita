@@ -437,19 +437,40 @@ const ROZETLER = [
 // ---------------------------------------------------------------------
 const METINLER = {
   tr: {
+    elleNot: "Kamera barkodu okuyamazsa buraya yazabilirsin; puanda fark yok.",
+    sekmeCanta: "Çanta", cantaBaslik: "Geri dönüşüm çantan",
+    cantaAlt: "Evde biriktirdiklerini tara ve çantaya ekle. Geri dönüşüm noktasına gidince “Çantayı boşalttım”a bas; konumun doğrulanırsa puanların yüklenir.",
+    cantaBos: "Çantan boş. Bir ürün tara ve “Çantaya ekle”ye bas.",
+    cantayaEkle: "Çantaya ekle", cantayaEklendi: (n) => `Çantaya eklendi (${n} adet)`, adet: "Adet", sil: "Çıkar",
+    cantaDolu: (n) => `Çantada en fazla ${n} ambalaj olabilir.`,
+    karsilastirmayaEkle: "Karşılaştırmaya ekle", karsilastirBaslik: "Karşılaştır",
+    karsilastirAlt: "Alışverişte ürünlerin ambalajını yan yana gör. Tarama hiçbir şey kaydetmez.",
+    karsilastirTemizle: "Temizle", karsilastirEklendi: "Karşılaştırmaya eklendi", karsilastirDolu: "En fazla 3 ürün karşılaştırılabilir.",
+    thUrun: "Ürün", thAmbalaj: "Ambalaj", thAgirlik: "Ağırlık", thUretim: "Üretim CO₂e", enDusuk: "en düşük",
+    karsilastirNot: "Sadece ambalajın sıfırdan üretimi; ürünün kendisi ve taşıma hariç. Ürün boyutları farklıysa bunu da hesaba kat.",
+    ambalajTipi: "Ambalaj tipi", bilmiyorum: "Bilmiyorum", offAgirlik: "Bu ürünün kaydındaki ağırlık",
+    agirlikVeriYok: "Bu ambalaj türü için güvenilir bir ortalama ağırlık bulamadık; CO₂e hesaplanmaz ama ambalajın yine sayılır.",
+    agirlikKaynakNot: "Tipik ağırlıklar sektör kaynaklarından alındı; senin ürünün biraz farklı olabilir.",
+    uretimCo2: (x) => `Ambalajı sıfırdan üretmek: ${x} CO₂e`, geriFark: (x) => `Geri dönüştürülürse ${x} CO₂e daha az`,
+    taramaNot: "Tarama tek başına hiçbir şey kaydetmez.",
+    depozitoVerdim: "Depozito iade makinesine verdim (uygun olanlar)", bosalttim: "Çantayı boşalttım",
+    konumKontrol: "Konumun alınıyor…", yakinKontrol: "Yakındaki geri dönüşüm noktaları kontrol ediliyor…",
+    dogrulandi: (ad, m) => `Doğrulandı: ${ad}, yaklaşık ${m} m uzakta.`,
+    dogrulanamadi: (r) => `${r} m içinde haritaya işlenmiş bir geri dönüşüm noktası veya iade makinesi bulunamadı.`,
+    hassasDegil: (m) => `Konum yeterince hassas değil (±${m} m). GPS açıkken, açık alanda tekrar dene.`,
+    konumIzinYok: "Konum alınamadı. Konum iznini açıp tekrar dene.", yakinHata: "Harita verisine ulaşılamadı. Biraz sonra tekrar dene.",
+    tekrarDene: "Tekrar dene", puansizKaydet: "Puansız kaydet", osmEkle: "Bu noktayı haritaya ekle",
+    osmNot: "Makine ya da kutu haritada yoksa OpenStreetMap'e ekleyebilirsin; eklenince uygulama onu da tanır.",
+    cantaKural: (r, n) => `Puan, çantayı bir geri dönüşüm noktasının ~${r} m yakınında boşaltınca verilir · günde en fazla ${n} ambalaj puan kazanır.`,
+    gunlukPuanDoldu: "Bugünkü puan sınırı doldu; fazlası puansız kaydedildi.",
+    dogrulandiKayit: "doğrulandı", dogrulanmadiKayit: "puansız",
+    dogrulanmadiNot: "Konum doğrulanmadığı için puan yok, ama kaydın tutuldu.",
+    kurallarBaslik: "Puan nasıl kazanılır?",
     thMalzeme: "Malzeme", thSifir: "Sıfırdan", thGeri: "Dönüşümden", thFark: "Fark", birimNot: "Değerler kg CO₂e / kg malzeme.", barkodLbl: "Barkod",
     tarayiciBaslat: "Taramayı başlat", hizala: "Barkodu çerçevenin içine yatay hizala",
     okuyucuYukleniyor: "Barkod okuyucu hazırlanıyor…", okuyucuHata: "Barkod okuyucu yüklenemedi. İnternet bağlantını kontrol et.",
     fener: "Fener", kameraSec: "Kamera",
     elleGir: "Barkodu elle gir", gecersizBarkod: "Bu geçerli bir barkod değil. Rakamları kontrol et.",
-    elleNot: "Elle yazılan barkodlar puan kazandırmaz. Puan için kamerayla ya da fotoğraftan tara.",
-    ayniBarkod: "Bu ürünü son 24 saat içinde zaten kaydettin.",
-    gunlukLimit: (n) => `Bugünlük kayıt sınırına ulaştın (${n}). Yarın devam!`,
-    bekle: (s) => `Yeni kayıt için ${s} saniye bekle.`,
-    agirlikSinir: (a, b) => `Bu malzeme için ağırlık ${a}–${b} g arasında olmalı.`,
-    agirlikZorunlu: "Kayıt için ambalajın ağırlığını gram olarak yaz.",
-    kurallarBaslik: "Adil kullanım", kurallar: (n) => `Her ürün 24 saatte bir kez kaydedilir · günde en fazla ${n} kayıt · puan sadece taranan barkodlara verilir`,
-    elleKayit: "elle",
     altBaslik: "Atıklarına yeni bir hayat ver",
     sekmeTara: "Tara", sekmeCuzdan: "Cüzdan", sekmeOgren: "Öğren", sekmeUlke: "Ülke",
     ulkeSec: "Bulunduğun ülke",
@@ -471,10 +492,7 @@ const METINLER = {
     sifirdan: "Sıfırdan üretim:", geriden: "Geri dönüştürülmüş malzemeden:",
     birim: "kg CO₂e / kg", dahaAz: "daha az",
     nereye: "Nereye atılır?",
-    agirlik: "Ambalajın ağırlığı (gram)", agirlikOrnek: "ör. 12",
-    attim: "Geri dönüşüme attım", iade: "Depozitoya iade ettim",
-    agirlikUyari: "CO₂e hesaplamak için ağırlığı gram olarak yaz.",
-    kaydedildi: "Kaydedildi! +10 puan", fark: "fark",
+    fark: "fark",
     karbonNot: "Değerler İngiltere için hesaplanmış ortalamalardır; sadece malzemenin üretimini kapsar (taşıma hariç).",
     haritaBtn: "Yakındaki geri dönüşüm noktaları",
     haritaBaslik: "Yakındaki geri dönüşüm noktaları",
@@ -489,12 +507,11 @@ const METINLER = {
     geriDonusumNoktasi: "Geri dönüşüm noktası", iadeMakinasi: "Şişe/kutu iade makinası", haritadaAc: "Haritada aç",
     biliyorMuydun: "Biliyor muydun?",
     canliDiyor: (ad) => `${ad} diyor ki:`, bufark: (x) => `Bu sefer ${x} CO₂e fark yarattın.`,
-    puanKazandin: "+10 puan", rica: "Rica ederim!",
+    puanKazandin: (n) => `+${n} puan`, rica: "Rica ederim!",
     cuzdanBaslik: "Karbon cüzdanın", toplam: "Toplam fark", puan: "Puan", seri: "Seri", gun: "gün",
-    buHafta: "Son 7 gün", islem: "kayıt",
-    rozetler: "Rozetler", gecmis: "Geçmiş", gecmisBos: "Henüz kayıt yok. Bir ürün tara ve “Geri dönüşüme attım” de.",
+    buHafta: "Son 7 gün", islem: "ambalaj",
+    rozetler: "Rozetler", gecmis: "Geçmiş", gecmisBos: "Henüz kayıt yok. Ürünleri çantaya ekle, geri dönüşüm noktasında “Çantayı boşalttım” de.",
     sifirla: "Verileri sıfırla", sifirlaOnay: "Emin misin? Tüm kayıtlar silinecek.", evet: "Evet, sil", vazgec: "Vazgeç",
-    agirlikYok: "ağırlık girilmedi",
     ogrenBaslik: "Bilgi kartları", ogrenAlt: "Her geri dönüşümde bir orman canlısı sana yeni bir bilgi getirir. Hepsini topla!",
     kilitli: "Henüz bulunmadı. Bir şey geri dönüştür, belki bir canlı bunu getirir.",
     ulkeBaslik: "Ülke rehberi", kutular: "Hangi kutuya?", depozitoBaslik: "Depozito",
@@ -505,19 +522,40 @@ const METINLER = {
     kaynaklar: "Kaynaklar", veriKaynak: "Karbon verisi:"
   },
   en: {
+    elleNot: "If the camera can't read the barcode, type it here; it earns the same points.",
+    sekmeCanta: "Bag", cantaBaslik: "Your recycling bag",
+    cantaAlt: "Scan what you collect at home and add it to the bag. At the recycling point, tap “I emptied my bag”; if your location is verified, you get the points.",
+    cantaBos: "Your bag is empty. Scan a product and tap “Add to bag”.",
+    cantayaEkle: "Add to bag", cantayaEklendi: (n) => `Added to bag (${n})`, adet: "Qty", sil: "Remove",
+    cantaDolu: (n) => `The bag can hold up to ${n} items.`,
+    karsilastirmayaEkle: "Add to compare", karsilastirBaslik: "Compare",
+    karsilastirAlt: "See packaging side by side while shopping. Scanning doesn't log anything.",
+    karsilastirTemizle: "Clear", karsilastirEklendi: "Added to compare", karsilastirDolu: "You can compare up to 3 products.",
+    thUrun: "Product", thAmbalaj: "Packaging", thAgirlik: "Weight", thUretim: "Production CO₂e", enDusuk: "lowest",
+    karsilastirNot: "Only producing the packaging from virgin material; the product itself and transport are excluded. Mind different product sizes.",
+    ambalajTipi: "Packaging type", bilmiyorum: "Don't know", offAgirlik: "Weight in this product's record",
+    agirlikVeriYok: "We found no reliable average weight for this packaging type, so CO₂e isn't calculated, but the item still counts.",
+    agirlikKaynakNot: "Typical weights come from industry sources; your product may differ slightly.",
+    uretimCo2: (x) => `Making this packaging from scratch: ${x} CO₂e`, geriFark: (x) => `If recycled: ${x} CO₂e less`,
+    taramaNot: "Scanning alone doesn't log anything.",
+    depozitoVerdim: "I used a deposit return machine (eligible items)", bosalttim: "I emptied my bag",
+    konumKontrol: "Getting your location…", yakinKontrol: "Checking nearby recycling points…",
+    dogrulandi: (ad, m) => `Verified: ${ad}, about ${m} m away.`,
+    dogrulanamadi: (r) => `No mapped recycling point or return machine found within ${r} m.`,
+    hassasDegil: (m) => `Location isn't precise enough (±${m} m). Try again outdoors with GPS on.`,
+    konumIzinYok: "Couldn't get your location. Allow location access and try again.", yakinHata: "Couldn't reach map data. Try again shortly.",
+    tekrarDene: "Try again", puansizKaydet: "Log without points", osmEkle: "Add this point to the map",
+    osmNot: "If the machine or bin isn't on the map, you can add it to OpenStreetMap; the app will then recognise it.",
+    cantaKural: (r, n) => `Points are given when you empty the bag within ~${r} m of a recycling point · up to ${n} items a day earn points.`,
+    gunlukPuanDoldu: "Today's points limit is reached; the rest was logged without points.",
+    dogrulandiKayit: "verified", dogrulanmadiKayit: "no points",
+    dogrulanmadiNot: "No points because the location wasn't verified, but your entry was saved.",
+    kurallarBaslik: "How to earn points",
     thMalzeme: "Material", thSifir: "From scratch", thGeri: "Recycled", thFark: "Saving", birimNot: "Values in kg CO₂e per kg of material.", barkodLbl: "Barcode",
     tarayiciBaslat: "Start scanning", hizala: "Line the barcode up horizontally inside the frame",
     okuyucuYukleniyor: "Preparing the barcode reader…", okuyucuHata: "Couldn't load the barcode reader. Check your connection.",
     fener: "Torch", kameraSec: "Camera",
     elleGir: "Enter barcode manually", gecersizBarkod: "That isn't a valid barcode. Check the digits.",
-    elleNot: "Typed barcodes don't earn points. Scan with the camera or a photo to earn points.",
-    ayniBarkod: "You already logged this product in the last 24 hours.",
-    gunlukLimit: (n) => `You've reached today's limit (${n}). See you tomorrow!`,
-    bekle: (s) => `Wait ${s} seconds before the next entry.`,
-    agirlikSinir: (a, b) => `For this material the weight must be between ${a} and ${b} g.`,
-    agirlikZorunlu: "Enter the packaging weight in grams to log it.",
-    kurallarBaslik: "Fair use", kurallar: (n) => `Each product once per 24 h · up to ${n} entries a day · points only for scanned barcodes`,
-    elleKayit: "typed",
     altBaslik: "Give your waste a new life",
     sekmeTara: "Scan", sekmeCuzdan: "Wallet", sekmeOgren: "Learn", sekmeUlke: "Country",
     ulkeSec: "Your country",
@@ -539,10 +577,7 @@ const METINLER = {
     sifirdan: "Made from scratch:", geriden: "Made from recycled material:",
     birim: "kg CO₂e / kg", dahaAz: "less",
     nereye: "Where does it go?",
-    agirlik: "Packaging weight (grams)", agirlikOrnek: "e.g. 12",
-    attim: "I recycled it", iade: "I returned it for deposit",
-    agirlikUyari: "Enter the weight in grams to calculate CO₂e.",
-    kaydedildi: "Saved! +10 points", fark: "difference",
+    fark: "difference",
     karbonNot: "Values are UK averages and cover material production only (transport excluded).",
     haritaBtn: "Nearby recycling points",
     haritaBaslik: "Nearby recycling points",
@@ -557,12 +592,11 @@ const METINLER = {
     geriDonusumNoktasi: "Recycling point", iadeMakinasi: "Bottle/can return machine", haritadaAc: "Open in map",
     biliyorMuydun: "Did you know?",
     canliDiyor: (ad) => `${ad} says:`, bufark: (x) => `This time you made a ${x} CO₂e difference.`,
-    puanKazandin: "+10 points", rica: "You're welcome!",
+    puanKazandin: (n) => `+${n} points`, rica: "You're welcome!",
     cuzdanBaslik: "Your carbon wallet", toplam: "Total difference", puan: "Points", seri: "Streak", gun: "days",
-    buHafta: "Last 7 days", islem: "entries",
-    rozetler: "Badges", gecmis: "History", gecmisBos: "No entries yet. Scan a product and tap “I recycled it”.",
+    buHafta: "Last 7 days", islem: "items",
+    rozetler: "Badges", gecmis: "History", gecmisBos: "No entries yet. Add items to your bag and tap “I emptied my bag” at a recycling point.",
     sifirla: "Reset data", sifirlaOnay: "Are you sure? All entries will be deleted.", evet: "Yes, delete", vazgec: "Cancel",
-    agirlikYok: "no weight entered",
     ogrenBaslik: "Fact cards", ogrenAlt: "Every time you recycle, a forest creature brings you a new fact. Collect them all!",
     kilitli: "Not found yet. Recycle something and a creature might bring it.",
     ulkeBaslik: "Country guide", kutular: "Which bin?", depozitoBaslik: "Deposit",
@@ -573,19 +607,40 @@ const METINLER = {
     kaynaklar: "Sources", veriKaynak: "Carbon data:"
   },
   it: {
+    elleNot: "Se la fotocamera non legge il codice, scrivilo qui; i punti sono gli stessi.",
+    sekmeCanta: "Borsa", cantaBaslik: "La tua borsa del riciclo",
+    cantaAlt: "Scansiona ciò che raccogli a casa e aggiungilo alla borsa. Al punto di riciclo tocca “Ho svuotato la borsa”; se la posizione è verificata, ricevi i punti.",
+    cantaBos: "La borsa è vuota. Scansiona un prodotto e tocca “Aggiungi alla borsa”.",
+    cantayaEkle: "Aggiungi alla borsa", cantayaEklendi: (n) => `Aggiunto alla borsa (${n})`, adet: "Quantità", sil: "Rimuovi",
+    cantaDolu: (n) => `La borsa può contenere al massimo ${n} imballaggi.`,
+    karsilastirmayaEkle: "Aggiungi al confronto", karsilastirBaslik: "Confronta",
+    karsilastirAlt: "Confronta gli imballaggi mentre fai la spesa. La scansione non registra nulla.",
+    karsilastirTemizle: "Svuota", karsilastirEklendi: "Aggiunto al confronto", karsilastirDolu: "Puoi confrontare al massimo 3 prodotti.",
+    thUrun: "Prodotto", thAmbalaj: "Imballaggio", thAgirlik: "Peso", thUretim: "CO₂e produzione", enDusuk: "il più basso",
+    karsilastirNot: "Solo la produzione dell'imballaggio da materia vergine; prodotto e trasporto esclusi. Considera anche le diverse dimensioni.",
+    ambalajTipi: "Tipo di imballaggio", bilmiyorum: "Non lo so", offAgirlik: "Peso nella scheda del prodotto",
+    agirlikVeriYok: "Non abbiamo trovato un peso medio affidabile per questo imballaggio: la CO₂e non viene calcolata, ma l'imballaggio conta comunque.",
+    agirlikKaynakNot: "I pesi tipici provengono da fonti di settore; il tuo prodotto può essere un po' diverso.",
+    uretimCo2: (x) => `Produrre questo imballaggio da zero: ${x} CO₂e`, geriFark: (x) => `Se riciclato: ${x} CO₂e in meno`,
+    taramaNot: "La scansione da sola non registra nulla.",
+    depozitoVerdim: "Ho usato una macchina per il deposito (imballaggi idonei)", bosalttim: "Ho svuotato la borsa",
+    konumKontrol: "Rilevo la posizione…", yakinKontrol: "Controllo i punti di riciclo vicini…",
+    dogrulandi: (ad, m) => `Verificato: ${ad}, a circa ${m} m.`,
+    dogrulanamadi: (r) => `Nessun punto di riciclo o macchina mappato entro ${r} m.`,
+    hassasDegil: (m) => `Posizione non abbastanza precisa (±${m} m). Riprova all'aperto con il GPS attivo.`,
+    konumIzinYok: "Posizione non disponibile. Consenti l'accesso alla posizione e riprova.", yakinHata: "Dati della mappa non raggiungibili. Riprova tra poco.",
+    tekrarDene: "Riprova", puansizKaydet: "Registra senza punti", osmEkle: "Aggiungi questo punto alla mappa",
+    osmNot: "Se la macchina o il contenitore non è sulla mappa, puoi aggiungerlo a OpenStreetMap; poi l'app lo riconoscerà.",
+    cantaKural: (r, n) => `I punti arrivano quando svuoti la borsa entro ~${r} m da un punto di riciclo · al massimo ${n} imballaggi al giorno danno punti.`,
+    gunlukPuanDoldu: "Limite di punti di oggi raggiunto; il resto è registrato senza punti.",
+    dogrulandiKayit: "verificato", dogrulanmadiKayit: "senza punti",
+    dogrulanmadiNot: "Nessun punto perché la posizione non è stata verificata, ma la registrazione è salvata.",
+    kurallarBaslik: "Come si guadagnano i punti",
     thMalzeme: "Materiale", thSifir: "Da zero", thGeri: "Riciclato", thFark: "Risparmio", birimNot: "Valori in kg CO₂e per kg di materiale.", barkodLbl: "Codice",
     tarayiciBaslat: "Avvia la scansione", hizala: "Allinea il codice in orizzontale dentro la cornice",
     okuyucuYukleniyor: "Preparazione del lettore…", okuyucuHata: "Impossibile caricare il lettore. Controlla la connessione.",
     fener: "Torcia", kameraSec: "Fotocamera",
     elleGir: "Inserisci il codice a mano", gecersizBarkod: "Non è un codice a barre valido. Controlla le cifre.",
-    elleNot: "I codici scritti a mano non danno punti. Scansiona con la fotocamera o da una foto.",
-    ayniBarkod: "Hai già registrato questo prodotto nelle ultime 24 ore.",
-    gunlukLimit: (n) => `Hai raggiunto il limite di oggi (${n}). A domani!`,
-    bekle: (s) => `Aspetta ${s} secondi prima della prossima registrazione.`,
-    agirlikSinir: (a, b) => `Per questo materiale il peso deve essere tra ${a} e ${b} g.`,
-    agirlikZorunlu: "Inserisci il peso dell'imballaggio in grammi per registrarlo.",
-    kurallarBaslik: "Uso corretto", kurallar: (n) => `Ogni prodotto una volta ogni 24 h · massimo ${n} registrazioni al giorno · punti solo per i codici scansionati`,
-    elleKayit: "a mano",
     altBaslik: "Dai nuova vita ai tuoi rifiuti",
     sekmeTara: "Scansiona", sekmeCuzdan: "Portafoglio", sekmeOgren: "Impara", sekmeUlke: "Paese",
     ulkeSec: "Il tuo paese",
@@ -607,10 +662,7 @@ const METINLER = {
     sifirdan: "Prodotto da zero:", geriden: "Da materiale riciclato:",
     birim: "kg CO₂e / kg", dahaAz: "in meno",
     nereye: "Dove si butta?",
-    agirlik: "Peso dell'imballaggio (grammi)", agirlikOrnek: "es. 12",
-    attim: "L'ho riciclato", iade: "L'ho reso al deposito",
-    agirlikUyari: "Inserisci il peso in grammi per calcolare la CO₂e.",
-    kaydedildi: "Salvato! +10 punti", fark: "di differenza",
+    fark: "di differenza",
     karbonNot: "Valori medi calcolati per il Regno Unito; solo produzione del materiale (trasporto escluso).",
     haritaBtn: "Punti di riciclo vicini",
     haritaBaslik: "Punti di riciclo vicini",
@@ -625,12 +677,11 @@ const METINLER = {
     geriDonusumNoktasi: "Punto di riciclo", iadeMakinasi: "Macchina per bottiglie/lattine", haritadaAc: "Apri nella mappa",
     biliyorMuydun: "Lo sapevi?",
     canliDiyor: (ad) => `${ad} dice:`, bufark: (x) => `Questa volta hai fatto ${x} CO₂e di differenza.`,
-    puanKazandin: "+10 punti", rica: "Prego!",
+    puanKazandin: (n) => `+${n} punti`, rica: "Prego!",
     cuzdanBaslik: "Il tuo portafoglio di carbonio", toplam: "Differenza totale", puan: "Punti", seri: "Serie", gun: "giorni",
-    buHafta: "Ultimi 7 giorni", islem: "registrazioni",
-    rozetler: "Badge", gecmis: "Cronologia", gecmisBos: "Ancora nessuna registrazione. Scansiona un prodotto e tocca “L'ho riciclato”.",
+    buHafta: "Ultimi 7 giorni", islem: "imballaggi",
+    rozetler: "Badge", gecmis: "Cronologia", gecmisBos: "Ancora nessuna registrazione. Aggiungi imballaggi alla borsa e tocca “Ho svuotato la borsa” al punto di riciclo.",
     sifirla: "Azzera i dati", sifirlaOnay: "Sei sicuro? Tutte le registrazioni saranno eliminate.", evet: "Sì, elimina", vazgec: "Annulla",
-    agirlikYok: "peso non inserito",
     ogrenBaslik: "Schede", ogrenAlt: "Ogni volta che ricicli, una creatura del bosco ti porta una nuova curiosità. Collezionale tutte!",
     kilitli: "Non ancora trovata. Ricicla qualcosa e una creatura potrebbe portartela.",
     ulkeBaslik: "Guida del paese", kutular: "Quale contenitore?", depozitoBaslik: "Deposito",
@@ -643,18 +694,40 @@ const METINLER = {
 };
 
 // ---------------------------------------------------------------------
-// 6) ADİL KULLANIM KURALLARI (puan istismarını engellemek için)
-// Ağırlık sınırları bilimsel veri değil, uygulamanın makul kabul ettiği
-// aralıklardır: tek bir ambalaj için bunun dışındaki değerler reddedilir.
+// 6) TİPİK AMBALAJ AĞIRLIKLARI (gram, tek ambalaj)
+// Kullanıcıdan ağırlık istenmez. Önce ürünün Open Food Facts kaydındaki
+// ambalaj ağırlığı kullanılır; yoksa kullanıcı aşağıdaki tiplerden birini seçer.
+// Güvenilir bir ortalama bulamadığımız türler (PET şişe, karton, çelik kutu)
+// için sayı uydurulmaz: CO2e hesaplanmaz, sadece adet sayılır.
 // ---------------------------------------------------------------------
-const KURALLAR = {
-  ayniBarkodSaat: 24,   // aynı barkod bu kadar saatte bir kaydedilebilir
-  gunlukLimit: 15,      // günde en fazla kayıt
-  beklemeSn: 20,        // iki kayıt arası en az bekleme
-  agirlik: {            // gram: [en az, en çok]
-    plastik: [1, 200],
-    cam: [20, 1500],
-    metal: [3, 150],
-    karton: [2, 600]
-  }
+const AGIRLIK_KAYNAK = {
+  mpe:   { ad: "Metal Packaging Europe – LCA Executive Summary 2022", url: "https://www.metalpackagingeurope.org/sites/default/files/2022-07/Metal%20Packaging%20Europe_LCA_Executive%20Summary_2022.pdf" },
+  abi:   { ad: "Packaging Europe – AB InBev lightest beer bottle", url: "https://www.packagingeurope.com/ab-inbev-develops-lightest-beer-bottle-in-the-world/" },
+  oi:    { ad: "British Glass – Half-litre beer bottle weighs one third less (O-I)", url: "https://britglass.org.uk/knowledge-base/digital-library-and-information-services/half-litre-beer-bottle-weighs-one-third" },
+  feve:  { ad: "Glass Online (2026) – FEVE 2023 European average", url: "https://www.glassonline.com/wp-content/uploads/2026/04/065_067_LIGHTWEIGHTING-GM-3_2026.pdf" }
+};
+const TIPIK_AGIRLIK = {
+  alu: [
+    { id: "alu250", g: 10, k: "mpe", ad: { tr: "Kutu 250 ml", en: "Can 250 ml", it: "Lattina 250 ml" } },
+    { id: "alu330", g: 12, k: "mpe", ad: { tr: "Kutu 330 ml", en: "Can 330 ml", it: "Lattina 330 ml" } },
+    { id: "alu500", g: 15, k: "mpe", ad: { tr: "Kutu 500 ml", en: "Can 500 ml", it: "Lattina 500 ml" } }
+  ],
+  cam: [
+    { id: "camLong", g: 180, k: "abi",  ad: { tr: "Standart longneck bira şişesi (330–355 ml)", en: "Standard longneck beer bottle (330–355 ml)", it: "Bottiglia longneck standard (330–355 ml)" } },
+    { id: "cam500",  g: 300, k: "oi",   ad: { tr: "Hafif bira şişesi 500 ml", en: "Lightweight beer bottle 500 ml", it: "Bottiglia di birra leggera 500 ml" } },
+    { id: "cam750",  g: 450, k: "feve", ad: { tr: "Şarap şişesi 750 ml (Avrupa ort.)", en: "Wine bottle 750 ml (EU average)", it: "Bottiglia di vino 750 ml (media UE)" } }
+  ]
+};
+
+// ---------------------------------------------------------------------
+// 7) ÇANTA VE PUAN KURALLARI
+// Puan sadece çanta bir geri dönüşüm noktasının / iade makinesinin
+// yakınında boşaltılınca verilir (konum + OpenStreetMap ile kontrol).
+// ---------------------------------------------------------------------
+const CANTA_AYAR = {
+  yaricapM: 150,        // noktaya en fazla bu kadar metre uzakta olmalısın
+  hassasiyetM: 150,     // konum bundan daha belirsizse doğrulama yapılmaz
+  enFazlaAdet: 100,     // çantadaki en fazla ambalaj
+  gunlukPuanliAdet: 100,// günde en fazla bu kadar ambalaj puan kazanır
+  adetPuan: 10          // ambalaj başına puan
 };

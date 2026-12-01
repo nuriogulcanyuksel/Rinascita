@@ -1,7 +1,7 @@
 // Rinascita service worker: uygulama dosyalarını önbelleğe alır, böylece
 // uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
 // Kodu güncellediğinde SURUM değerini artır (ör. rinascita-v2), yoksa eski dosyalar kalır.
-const SURUM = "rinascita-v2";
+const SURUM = "rinascita-v3";
 const UYGULAMA_DOSYALARI = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
