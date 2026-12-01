@@ -4,22 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rinascita</title>
-<meta name="theme-color" content="#2e7d32">
-<meta name="description" content="Rinascita: atıklarına yeni bir hayat ver. Ürününü okut, ambalajının karbon etkisini ve nereye atılacağını öğren.">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Rinascita: atıklarına yeni bir hayat ver. Ürününü tara, ambalajının karbon etkisini ve nereye atılacağını öğren.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
-<!-- Dış kütüphaneler: barkod okuma ve harita -->
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<!-- Harita kütüphanesi. Barkod okuyucu gerektiğinde app.js tarafından yüklenir. -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
 <body>
 
 <header class="ust">
-  <div class="logo">🌱 <b>Rinascita</b><small data-i18n="altBaslik"></small></div>
-  <select id="dilSecim" aria-label="Dil / Language / Lingua">
+  <div class="marka">
+    <svg class="logo-isaret" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#1f6b3a"/>
+      <path d="M23.5 8.5C14 8.5 8.5 13.5 8.5 23.5c9.5 0 15-5 15-15z" fill="#fff"/>
+      <path d="M9 23l9-9" stroke="#1f6b3a" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <div><b class="marka-ad">Rinascita</b><span class="slogan" data-i18n="altBaslik"></span></div>
+  </div>
+  <select id="dilSecim" class="dil" aria-label="Dil / Language / Lingua">
     <option value="tr">TR</option><option value="en">EN</option><option value="it">IT</option>
   </select>
 </header>
@@ -27,62 +33,79 @@
 <main>
   <!-- ================= TARA ================= -->
   <section id="tara" class="ekran aktif">
-    <div class="kart">
+    <div class="kart tarayici-kart">
+      <div class="vizor" id="vizor">
+        <video id="video" playsinline muted></video>
+        <div class="vizor-bos" id="vizorBos">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 14V8a2 2 0 0 1 2-2h6M34 6h6a2 2 0 0 1 2 2v6M42 34v6a2 2 0 0 1-2 2h-6M14 42H8a2 2 0 0 1-2-2v-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 16v16M18 16v16M22 16v16M27 16v16M30 16v16M34 16v16" stroke="currentColor" stroke-width="2"/></svg>
+          <span data-i18n="hizala"></span>
+        </div>
+        <div class="cerceve gizli" id="cerceve"><i></i></div>
+        <button id="fenerBtn" class="fener gizli" type="button" aria-pressed="false"><span data-i18n="fener"></span></button>
+      </div>
+      <div class="tarayici-butonlar">
+        <button id="kameraBtn" class="birincil" type="button" data-i18n="tarayiciBaslat"></button>
+        <button id="fotoBtn" class="ikincil" type="button" data-i18n="foto"></button>
+      </div>
+      <select id="kameraSecim" class="gizli" aria-label="Kamera"></select>
+      <input id="fotoInput" type="file" accept="image/*" capture="environment" class="gizli">
+      <p id="okumaDurum" class="durum" role="status"></p>
+
+      <details class="elle">
+        <summary data-i18n="elleGir"></summary>
+        <div class="satir">
+          <input id="barkodInput" type="text" inputmode="numeric" autocomplete="off" placeholder="8690504158912" aria-label="Barkod">
+          <button id="araBtn" class="ikincil dar" type="button" data-i18n="ara"></button>
+        </div>
+        <p class="not" data-i18n="elleNot"></p>
+      </details>
+
       <label class="etiketli"><span data-i18n="ulkeSec"></span>
         <select id="ulkeSecimTara"></select>
       </label>
-      <button id="kameraBtn" data-i18n="kamera"></button>
-      <select id="kameraSecim" class="gizli" aria-label="Kamera"></select>
-      <div id="reader"></div>
-      <button id="fotoBtn" class="ikincil" data-i18n="foto"></button>
-      <input id="fotoInput" type="file" accept="image/*" capture="environment" class="gizli">
-      <div id="dosyaOkuyucu" class="gizli"></div>
-      <p id="okumaDurum" class="durum"><small data-i18n="ipucu"></small></p>
-      <p class="alt-bosluk" data-i18n="elle"></p>
-      <div class="satir">
-        <input id="barkodInput" type="text" inputmode="numeric" placeholder="8690504158912">
-        <button id="araBtn" class="ikincil dar" data-i18n="ara"></button>
-      </div>
     </div>
 
     <div id="sonuc" class="kart gizli"></div>
     <div id="elleSecim" class="kart gizli">
-      <p><b data-i18n="malzemeSec"></b></p>
+      <h3 data-i18n="malzemeSec"></h3>
       <div class="izgara2" id="malzemeButonlari"></div>
     </div>
     <div id="malzemeBilgi" class="kart gizli"></div>
 
     <div id="haritaKart" class="kart gizli">
-      <p><b data-i18n="haritaBaslik"></b></p>
+      <h3 data-i18n="haritaBaslik"></h3>
       <p id="haritaDurum" class="durum"></p>
       <div id="harita"></div>
-      <p class="lejant"><small>
+      <p class="lejant">
         <span style="background:#1565c0"></span><i data-i18n="sen"></i>
-        <span style="background:#2e7d32"></span><i data-i18n="uygun"></i>
-        <span style="background:#9e9e9e"></span><i data-i18n="belirsiz"></i></small></p>
-      <p><small>© OpenStreetMap (Overpass API)</small></p>
+        <span style="background:#1f6b3a"></span><i data-i18n="uygun"></i>
+        <span style="background:#9aa39b"></span><i data-i18n="belirsiz"></i></p>
+      <p class="not">© OpenStreetMap (Overpass API)</p>
     </div>
   </section>
 
-  <!-- ================= CÜZDAN ================= -->
   <section id="cuzdan" class="ekran"></section>
-
-  <!-- ================= ÖĞREN ================= -->
   <section id="ogren" class="ekran"></section>
-
-  <!-- ================= ÜLKE ================= -->
   <section id="ulke" class="ekran"></section>
 </main>
 
 <div id="canliKatman" class="canli-katman gizli"></div>
 <div id="toast" class="toast gizli" role="status"></div>
-<button id="yukleBtn" class="yukle gizli" data-i18n="yukle"></button>
+<button id="yukleBtn" class="yukle gizli" type="button" data-i18n="yukle"></button>
 
-<nav class="alt-menu">
-  <button data-ekran="tara" class="aktif">📷<span data-i18n="sekmeTara"></span></button>
-  <button data-ekran="cuzdan">🌿<span data-i18n="sekmeCuzdan"></span></button>
-  <button data-ekran="ogren">🎓<span data-i18n="sekmeOgren"></span></button>
-  <button data-ekran="ulke">🌍<span data-i18n="sekmeUlke"></span></button>
+<nav class="alt-menu" aria-label="Menü">
+  <button data-ekran="tara" class="aktif" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+    <span data-i18n="sekmeTara"></span></button>
+  <button data-ekran="cuzdan" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4C9 4 4 9 4 19c10 0 15-5 15-15zM4.5 19.5L13 11"/></svg>
+    <span data-i18n="sekmeCuzdan"></span></button>
+  <button data-ekran="ogren" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/></svg>
+    <span data-i18n="sekmeOgren"></span></button>
+  <button data-ekran="ulke" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg>
+    <span data-i18n="sekmeUlke"></span></button>
 </nav>
 
 <script src="data.js"></script>
