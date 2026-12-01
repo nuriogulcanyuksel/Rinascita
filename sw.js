@@ -1,0 +1,48 @@
+// Rinascita service worker: uygulama dosyalarını önbelleğe alır, böylece
+// uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
+// Kodu güncellediğinde SURUM değerini artır (ör. rinascita-v2), yoksa eski dosyalar kalır.
+const SURUM = "rinascita-v1";
+const UYGULAMA_DOSYALARI = [
+  "./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.webmanifest",
+  "./icons/icon-192.png", "./icons/icon-512.png"
+];
+const KUTUPHANELER = [
+  "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(SURUM).then(async (c) => {
+    await c.addAll(UYGULAMA_DOSYALARI);
+    // Kütüphaneler alınamazsa kurulum yine de tamamlansın
+    await Promise.all(KUTUPHANELER.map(u => c.add(u).catch(() => {})));
+  }));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SURUM).map(k => caches.delete(k)))));
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (e) => {
+  const istek = e.request;
+  if (istek.method !== "GET") return; // Overpass POST istekleri doğrudan ağa gider
+  const url = new URL(istek.url);
+  // Ürün verisi ve harita karoları her zaman güncel olmalı: önbelleğe alma
+  if (url.hostname.includes("openfoodfacts.org") || url.hostname.includes("tile.openstreetmap.org")) return;
+
+  e.respondWith(
+    caches.match(istek).then(onbellekte => {
+      const agdan = fetch(istek).then(yanit => {
+        if (yanit && yanit.ok && (url.origin === location.origin || url.hostname === "unpkg.com")) {
+          const kopya = yanit.clone();
+          caches.open(SURUM).then(c => c.put(istek, kopya));
+        }
+        return yanit;
+      }).catch(() => onbellekte);
+      return onbellekte || agdan; // önce önbellek, arkada güncelle
+    })
+  );
+});

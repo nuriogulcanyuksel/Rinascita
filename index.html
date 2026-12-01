@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Rinascita</title>
+<meta name="theme-color" content="#2e7d32">
+<meta name="description" content="Rinascita: atıklarına yeni bir hayat ver. Ürününü okut, ambalajının karbon etkisini ve nereye atılacağını öğren.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<!-- Dış kütüphaneler: barkod okuma ve harita -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+</head>
+<body>
+
+<header class="ust">
+  <div class="logo">🌱 <b>Rinascita</b><small data-i18n="altBaslik"></small></div>
+  <select id="dilSecim" aria-label="Dil / Language / Lingua">
+    <option value="tr">TR</option><option value="en">EN</option><option value="it">IT</option>
+  </select>
+</header>
+
+<main>
+  <!-- ================= TARA ================= -->
+  <section id="tara" class="ekran aktif">
+    <div class="kart">
+      <label class="etiketli"><span data-i18n="ulkeSec"></span>
+        <select id="ulkeSecimTara"></select>
+      </label>
+      <button id="kameraBtn" data-i18n="kamera"></button>
+      <select id="kameraSecim" class="gizli" aria-label="Kamera"></select>
+      <div id="reader"></div>
+      <button id="fotoBtn" class="ikincil" data-i18n="foto"></button>
+      <input id="fotoInput" type="file" accept="image/*" capture="environment" class="gizli">
+      <div id="dosyaOkuyucu" class="gizli"></div>
+      <p id="okumaDurum" class="durum"><small data-i18n="ipucu"></small></p>
+      <p class="alt-bosluk" data-i18n="elle"></p>
+      <div class="satir">
+        <input id="barkodInput" type="text" inputmode="numeric" placeholder="8690504158912">
+        <button id="araBtn" class="ikincil dar" data-i18n="ara"></button>
+      </div>
+    </div>
+
+    <div id="sonuc" class="kart gizli"></div>
+    <div id="elleSecim" class="kart gizli">
+      <p><b data-i18n="malzemeSec"></b></p>
+      <div class="izgara2" id="malzemeButonlari"></div>
+    </div>
+    <div id="malzemeBilgi" class="kart gizli"></div>
+
+    <div id="haritaKart" class="kart gizli">
+      <p><b data-i18n="haritaBaslik"></b></p>
+      <p id="haritaDurum" class="durum"></p>
+      <div id="harita"></div>
+      <p class="lejant"><small>
+        <span style="background:#1565c0"></span><i data-i18n="sen"></i>
+        <span style="background:#2e7d32"></span><i data-i18n="uygun"></i>
+        <span style="background:#9e9e9e"></span><i data-i18n="belirsiz"></i></small></p>
+      <p><small>© OpenStreetMap (Overpass API)</small></p>
+    </div>
+  </section>
+
+  <!-- ================= CÜZDAN ================= -->
+  <section id="cuzdan" class="ekran"></section>
+
+  <!-- ================= ÖĞREN ================= -->
+  <section id="ogren" class="ekran"></section>
+
+  <!-- ================= ÜLKE ================= -->
+  <section id="ulke" class="ekran"></section>
+</main>
+
+<div id="canliKatman" class="canli-katman gizli"></div>
+<div id="toast" class="toast gizli" role="status"></div>
+<button id="yukleBtn" class="yukle gizli" data-i18n="yukle"></button>
+
+<nav class="alt-menu">
+  <button data-ekran="tara" class="aktif">📷<span data-i18n="sekmeTara"></span></button>
+  <button data-ekran="cuzdan">🌿<span data-i18n="sekmeCuzdan"></span></button>
+  <button data-ekran="ogren">🎓<span data-i18n="sekmeOgren"></span></button>
+  <button data-ekran="ulke">🌍<span data-i18n="sekmeUlke"></span></button>
+</nav>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
