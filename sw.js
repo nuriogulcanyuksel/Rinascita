@@ -4,7 +4,7 @@
 const SURUM = "rinascita-v1";
 const UYGULAMA_DOSYALARI = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png"
+  "./icon-192.png", "./icon-512.png"
 ];
 const KUTUPHANELER = [
   "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js",
