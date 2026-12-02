@@ -664,7 +664,7 @@ function cantaCiz() {
         <p id="dogrulamaDurum" class="durum" role="status"></p>
         <div id="dogrulamaSecenek"></div>` : ""}
     </div>
-    <div class="kart kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.gunlukPuanliAdet, CANTA_AYAR.konumDogrulama))}</div>`;
+    <div class="kart kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.konumDogrulama))}</div>`;
   $("canta").querySelectorAll(".canta-satir").forEach(el => {
     const x = durum.canta.find(c => String(c.id) === el.dataset.id);
     el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
@@ -736,17 +736,13 @@ async function cantayiBosalt() {
 
 function cantayiKaydet(dogrulandi, iade) {
   const ulke = ULKELER[durum.ulke];
-  const simdi = Date.now(), bugun = gunAnahtari(simdi);
-  let kalanPuanli = Math.max(0, CANTA_AYAR.gunlukPuanliAdet -
-    durum.kayitlar.filter(k => gunAnahtari(k.t) === bugun && k.p > 0).reduce((a, k) => a + (k.adet || 1), 0));
-  let toplamCo2g = 0, toplamPuan = 0, sinirDoldu = false;
+  const simdi = Date.now();
+  let toplamCo2g = 0, toplamPuan = 0;
   const yeni = [];
   durum.canta.forEach(x => {
     const bl = kalemBilesenleri(x), oz = karbonOzeti(bl);
     const co2 = oz.tamam ? oz.fark * x.adet : 0;   // toplam yalnızca tüm bileşenler biliniyorsa
-    let puanliAdet = 0;
-    if (dogrulandi) { puanliAdet = Math.min(x.adet, kalanPuanli); kalanPuanli -= puanliAdet; if (puanliAdet < x.adet) sinirDoldu = true; }
-    const p = puanliAdet * CANTA_AYAR.adetPuan;
+    const p = dogrulandi ? x.adet * CANTA_AYAR.adetPuan : 0;   // günlük sınır yok
     const katlar = kalemKatlari(x);
     yeni.push({ t: simdi, m: katlar[0], ms: katlar, bl, adet: x.adet, co2, p, ad: x.ad, b: x.b,
                 iade: iade && depozitoyaUygun(x, ulke), dg: dogrulandi });
@@ -758,7 +754,6 @@ function cantayiKaydet(dogrulandi, iade) {
   durum.canta = [];
   depo.yaz("kayitlar", durum.kayitlar); depo.yaz("puan", durum.puan); cantaKaydet();
   cantaCiz();
-  if (sinirDoldu) toast(t("gunlukPuanDoldu"));
   canliGoster(ilkMalzeme, toplamCo2g, toplamPuan, dogrulandi);
 }
 
@@ -886,7 +881,7 @@ function cuzdanCiz() {
     <div class="kart">
       <h3>${kacis(t("gecmis"))}</h3>
       ${gecmis || `<p class="not">${kacis(t("gecmisBos"))}</p>`}
-      <div class="kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.gunlukPuanliAdet, CANTA_AYAR.konumDogrulama))}</div>
+      <div class="kurallar"><b>${kacis(t("kurallarBaslik"))}</b><br>${kacis(t("cantaKural", CANTA_AYAR.yaricapM, CANTA_AYAR.konumDogrulama))}</div>
       <button id="sifirlaBtn" class="ikincil" type="button">${kacis(t("sifirla"))}</button>
       <div id="sifirlaOnay" class="gizli uyari">${kacis(t("sifirlaOnay"))}
         <div class="satir"><button id="sifirlaEvet" type="button">${kacis(t("evet"))}</button><button id="sifirlaHayir" class="ikincil" type="button">${kacis(t("vazgec"))}</button></div>
