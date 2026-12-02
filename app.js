@@ -35,7 +35,9 @@ const durum = {
 let secilenMalzemeler = [];
 let sonUrunAdi = "";
 let sonBarkod = null;
-let sonOffAgirlik = {};                     // Open Food Facts ambalaj ağırlıkları
+let sonBilesenler = [];                     // ürünün ambalaj bileşenleri
+let tahminSecim = {};                       // bileşen sırası → seçilen tahmini tip
+let sonUrun = null;
 let aktifEkran = "tara";
 
 // ---------------- Yardımcılar ----------------
@@ -82,7 +84,8 @@ function dilUygula() {
   document.querySelector('meta[name="description"]').setAttribute("content", t("metaAciklama"));
   if (akis) $("kameraBtn").textContent = t("kameraKapat");
   ulkeSecenekleriniDoldur();
-  if (secilenMalzemeler.length) malzemeBilgisiGoster(secilenMalzemeler, false);
+  urunBasligiCiz();
+  if (sonBilesenler.length) urunKartiGoster(false);
   if (!$("elleSecim").classList.contains("gizli")) elleSecimiGoster();
   karsilastirCiz();
   if (aktifEkran !== "tara") ekranCiz(aktifEkran);
@@ -96,7 +99,7 @@ function ulkeSecenekleriniDoldur() {
 }
 $("ulkeSecimTara").addEventListener("change", (e) => {
   durum.ulke = e.target.value; depo.yaz("ulke", durum.ulke);
-  if (secilenMalzemeler.length) malzemeBilgisiGoster(secilenMalzemeler, false);
+  urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
   karsilastirCiz();
 });
 
@@ -278,33 +281,122 @@ function barkodBulundu(kod, kaynak) {
 // =====================================================================
 // ÜRÜN ARAMA (Open Food Facts)
 // =====================================================================
-function malzemeBul(etiketler) {
-  const metin = etiketler.join(" ").toLowerCase();
-  const bulunan = [];
-  if (/plastic|\bpet\b|pet-1|hdpe|ldpe|polypropylene|pp-5|polystyrene|plastik/.test(metin)) bulunan.push("plastik");
-  if (/glass|\bcam\b|vetro/.test(metin)) bulunan.push("cam");
-  if (/alumin|metal|steel|\btin\b|\bcan\b|lattina/.test(metin)) bulunan.push("metal");
-  if (/cardboard|paper|carton|tetra|karton|kağıt|carta/.test(metin)) bulunan.push("karton");
-  return bulunan;
+// Ambalaj bileşenleri: her biri { sekil, tur, g (gram/adet ya da null), adet }
+const TUR_KURALLARI = [            // sıralama önemli: önce en özel türler
+  [/\bpet\b|pet-1|terephthalate|\bpete\b/, "pet"],
+  [/hdpe|high-density/, "hdpe"],
+  [/ldpe|low-density/, "ldpe"],
+  [/\bpp\b|pp-5|polypropylene/, "pp"],
+  [/\bps\b|ps-6|polystyrene/, "ps"],
+  [/plastic|plastik|plastica|plastique/, "plastik"],   // tür belirtilmemiş plastik: PET sayılmaz
+  [/glass|\bcam\b|vetro|verre/, "cam"],
+  [/alumin/, "alu"],
+  [/steel|\btin\b|tinplate|acciaio|çelik|teneke/, "celik"],
+  [/metal/, "metal"],
+  [/tetra|beverage-carton|brik|multilayer/, "icecekKarton"],
+  [/cardboard|carton|board|karton|cartone/, "karton"],
+  [/paper|kağıt|kagit|carta|papier/, "kagit"]
+];
+const kisaId = (x) => String(typeof x === "string" ? x : (x && (x.id || x.lc_name)) || "")
+  .toLowerCase().replace(/^[a-z]{2}:/, "").trim();
+function malzemeTuruBul(metin) {
+  const m = String(metin || "").toLowerCase();
+  const k = TUR_KURALLARI.find(([re]) => re.test(m));
+  return k ? k[1] : null;
 }
-const malzemeAdi = (x) => (typeof x === "string" ? x : (x && (x.id || x.lc_name)) || "");
+function sekilBul(metin) {
+  const s = kisaId(metin).replace(/\s+/g, "-");
+  const k = SEKIL_ESANLAM[s] || s;
+  return SEKILLER[k] ? k : null;
+}
+const turBilgi = (tur) => MALZEME_TURLERI[tur];
+const katOf = (b) => turBilgi(b.tur).kat;
+const veriBul = (id) => Object.values(MALZEMELER).flatMap(m => m.veri).find(v => v.id === id);
+const bilesenVeri = (b) => { const v = turBilgi(b.tur).veri; return v ? veriBul(v) : null; };
+const sekilAdi = (b) => b.sekil ? ml(SEKILLER[b.sekil]) : t("ambalajGenel");
+const turAdi = (b) => ml(turBilgi(b.tur).ad);
 
-// Open Food Facts kaydında ambalaj ağırlığı varsa malzemeye göre al (gram, tek ambalaj)
-function offAgirliklari(packagings) {
-  const sonuc = {};
-  (packagings || []).forEach(pk => {
-    const g = Number(pk.weight_measured ?? pk.weight_specified ?? pk.weight);
-    if (!(g > 0)) return;
-    const m = malzemeBul([malzemeAdi(pk.material)])[0];
-    if (!m || sonuc[m]) return;
-    sonuc[m] = { g, alu: /alumin/.test(malzemeAdi(pk.material).toLowerCase()) };
+// Open Food Facts kaydından bileşen listesi çıkar
+function bilesenleriCikar(p) {
+  const agirlik = (pk) => { const g = Number(pk.weight_measured ?? pk.weight_specified); return g > 0 ? g : null; };
+  // 1) Yapılandırılmış "packagings" alanı
+  const yapisal = (p.packagings || []).map(pk => ({
+    sekil: sekilBul(pk.shape), tur: malzemeTuruBul(kisaId(pk.material)), g: agirlik(pk),
+    adet: Number(pk.number_of_units) > 0 ? Number(pk.number_of_units) : 1
+  }));
+  // 2) Serbest metindeki "şekil: malzeme (not)" çiftleri (ör. "en:jar: clear glass (recycle)")
+  const metinler = [...(p.packaging_tags || []), ...String(p.packaging || "").split(",")].map(x => String(x).trim()).filter(Boolean);
+  const ciftler = [];
+  metinler.forEach(x => {
+    const m = x.replace(/^[a-z]{2}:/i, "").match(/^([^:]+):([^(]+)/);
+    if (!m) return;
+    const tur = malzemeTuruBul(m[2]);
+    if (tur) ciftler.push({ sekil: sekilBul(m[1]), tur, g: null, adet: 1 });
   });
-  return sonuc;
+  let liste;
+  if (yapisal.length && yapisal.every(b => b.tur)) {
+    liste = yapisal;                                   // yapılandırılmış veri eksiksiz
+  } else if (ciftler.length) {
+    // Yapılandırılmış veri eksik (ör. malzemesi boş bileşen var): metindeki çiftleri kullan.
+    // Ağırlığı yalnızca şekli VE malzemesi birebir eşleşen yapılandırılmış kayıttan al.
+    liste = ciftler.map(c => {
+      const e = yapisal.find(y => y.tur === c.tur && y.sekil === c.sekil && y.g);
+      return e ? { ...c, g: e.g, adet: e.adet } : c;
+    });
+  } else if (yapisal.some(b => b.tur)) {
+    liste = yapisal.filter(b => b.tur);
+  } else {
+    const turler = [...new Set(metinler.map(malzemeTuruBul).filter(Boolean))];
+    liste = turler.map(tur => ({ sekil: null, tur, g: null, adet: 1 }));
+  }
+  // Aynı şekil + malzeme tekrarlarını birleştir
+  const sonuc = [];
+  liste.forEach(b => {
+    const ayni = sonuc.find(x => x.sekil === b.sekil && x.tur === b.tur);
+    if (ayni) { if (!ayni.g && b.g) { ayni.g = b.g; ayni.adet = b.adet; } }
+    else sonuc.push({ ...b });
+  });
+  // Şekli bilinmeyen genel "plastik", aynı listede özel bir plastik türü varsa gereksiz
+  return sonuc.filter(b => !(b.tur === "plastik" && !b.sekil && sonuc.some(x => x !== b && katOf(x) === "plastik" && x.tur !== "plastik")));
+}
+
+// Ağırlığı bilinmeyen bileşen için sunulabilecek tahmini tipler (kaynaklı, bkz. data.js)
+function tahminiTipler(b) {
+  const v = turBilgi(b.tur).veri;
+  const uygunSekil = { alu: [null, "can"], cam: [null, "bottle"] }[v];   // tipik ağırlıklar yalnızca bu şekiller için
+  if (!uygunSekil || !uygunSekil.includes(b.sekil)) return [];
+  return (TIPIK_AGIRLIK[v] || []).map(x => ({ id: x.id, g: x.g, ad: ml(x.ad), kaynak: AGIRLIK_KAYNAK[x.k].ad }));
+}
+// Bileşenin geçerli ağırlığı: kayıttaki ağırlık ya da kullanıcının seçtiği tahmini tip
+function etkinBilesenler() {
+  return sonBilesenler.map((b, i) => {
+    if (b.g) return { ...b, tahmini: false };
+    const tip = tahminiTipler(b).find(x => x.id === tahminSecim[i]);
+    return tip ? { ...b, g: tip.g, tahmini: true } : { ...b, g: null, tahmini: false };
+  });
+}
+// Karbon özeti: toplam yalnızca TÜM bileşenlerin ağırlığı ve katsayısı biliniyorsa
+function karbonOzeti(liste) {
+  const eksik = [];
+  let uretim = 0, fark = 0;
+  liste.forEach(b => {
+    const v = bilesenVeri(b), ad = `${sekilAdi(b)}: ${turAdi(b)}`;
+    if (!v) { eksik.push(t("eksikKatsayi", ad)); return; }
+    if (!b.g) { eksik.push(t("eksikAgirlik", ad)); return; }
+    uretim += b.g * b.adet * v.birincil / 1000;          // g × kg CO2e/ton ÷ 1000 = g CO2e
+    fark += b.g * b.adet * (v.birincil - v.geri) / 1000;
+  });
+  return { tamam: liste.length > 0 && eksik.length === 0, uretim, fark, eksik };
+}
+
+// Bir kategori için atık kutusu bilgisi
+function kutuBilgisi(kat, ulkeKodu = durum.ulke) {
+  return { metin: ml(ULKELER[ulkeKodu].kutu[kat]), kaynak: null, not: "" };
 }
 
 async function urunAra(kod) {
   gizle("elleSecim"); gizle("malzemeBilgi"); gizle("haritaKart");
-  secilenMalzemeler = []; sonOffAgirlik = {};
+  secilenMalzemeler = []; sonBilesenler = []; tahminSecim = {}; sonUrun = null;
   goster("sonuc");
   $("sonuc").innerHTML = `<p class="durum">${kacis(t("aranıyor"))} ${kacis(kod)}</p>`;
   const alanlar = "product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,packaging_tags,packaging,image_front_small_url,ecoscore_grade,environmental_score_grade";
@@ -312,101 +404,130 @@ async function urunAra(kod) {
     const yanit = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kod)}.json?fields=${alanlar}`);
     const veri = await yanit.json();
     if (veri.status !== 1 || !veri.product) {
-      sonUrunAdi = kod;
-      $("sonuc").innerHTML = `<p class="urun-ad">${kacis(t("bulunamadi"))}</p><p class="not">${kacis(t("barkodLbl"))}: ${kacis(kod)}</p>`;
+      sonUrunAdi = kod; sonUrun = { kod, bulunamadi: true };
+      urunBasligiCiz();
       elleSecimiGoster();
       return;
     }
     const p = veri.product;
-    const ad = p["product_name_" + durum.dil] || p.product_name_tr || p.product_name || kod;
-    sonUrunAdi = ad;
-    sonOffAgirlik = offAgirliklari(p.packagings);
-    const etiketler = [
-      ...(p.packagings || []).map(x => [malzemeAdi(x.material), malzemeAdi(x.shape)].filter(Boolean).join(" ")),
-      ...(p.packaging_tags || []), p.packaging || ""
-    ].filter(Boolean);
-    const malzemeler = malzemeBul(etiketler);
+    sonUrunAdi = p["product_name_" + durum.dil] || p.product_name_tr || p.product_name || kod;
     const puan = p.environmental_score_grade || p.ecoscore_grade;
-    const puanGecerli = puan && !["unknown", "not-applicable"].includes(puan);
-    $("sonuc").innerHTML = `
-      <div class="urun-baslik">
-        ${p.image_front_small_url ? `<img src="${kacis(p.image_front_small_url)}" alt="">` : ""}
-        <div><div class="urun-ad">${kacis(ad)}</div><div class="not">${kacis(p.brands || "")} · ${kacis(kod)}</div></div>
-      </div>
-      <p class="not" style="margin-top:12px">${kacis(t("ambalaj"))}</p>
-      ${etiketler.length ? etiketler.map(e => `<span class="etiket">${kacis(e.replace(/\b[a-z]{2}:/g, ""))}</span>`).join("") : `<p class="not">${kacis(t("ambalajYok"))}</p>`}
-      ${puanGecerli ? `<p>${kacis(t("cevrePuani"))} <b>${kacis(puan.toUpperCase())}</b></p>` : ""}
-      <p class="not">${kacis(t("offKaynak"))}</p>`;
-    if (malzemeler.length) malzemeBilgisiGoster(malzemeler, true); else elleSecimiGoster();
+    sonUrun = {
+      kod, p, puan: puan && !["unknown", "not-applicable"].includes(puan) ? puan : null,
+      ham: [...(p.packagings || []).map(x => [kisaId(x.shape), kisaId(x.material), x.weight_measured ?? x.weight_specified].filter(Boolean).join(" / ")),
+            ...(p.packaging_tags || []), p.packaging || ""].filter(Boolean)
+    };
+    sonBilesenler = bilesenleriCikar(p);
+    urunBasligiCiz();
+    if (sonBilesenler.length) urunKartiGoster(true); else elleSecimiGoster();
   } catch (e) {
     $("sonuc").innerHTML = `<p class="durum hata">${kacis(t("baglantiHata"))}</p>`;
   }
 }
 
+// Ürün başlığı + bileşen listesi ("Kavanoz: Cam · Cam kutusu")
+function urunBasligiCiz() {
+  if (!sonUrun) return;
+  if (sonUrun.bulunamadi) {
+    $("sonuc").innerHTML = `<p class="urun-ad">${kacis(t("bulunamadi"))}</p><p class="not">${kacis(t("barkodLbl"))}: ${kacis(sonUrun.kod)}</p>`;
+    return;
+  }
+  const p = sonUrun.p;
+  sonUrunAdi = p["product_name_" + durum.dil] || p.product_name_tr || p.product_name || sonUrun.kod;
+  const satirlar = sonBilesenler.map(b => {
+    const k = kutuBilgisi(katOf(b));
+    return `<li><b>${kacis(sekilAdi(b))}:</b> ${kacis(turAdi(b))}${b.adet > 1 ? ` ×${b.adet}` : ""} · ${kacis(k.metin)}</li>`;
+  }).join("");
+  $("sonuc").innerHTML = `
+    <div class="urun-baslik">
+      ${p.image_front_small_url ? `<img src="${kacis(p.image_front_small_url)}" alt="">` : ""}
+      <div><div class="urun-ad">${kacis(sonUrunAdi)}</div><div class="not">${kacis(p.brands || "")} · ${kacis(sonUrun.kod)}</div></div>
+    </div>
+    <p class="not" style="margin:12px 0 4px">${kacis(t("bilesenler"))}</p>
+    ${satirlar ? `<ul class="bilesen-liste">${satirlar}</ul>` : `<p class="not">${kacis(t("bilesenYok"))}</p>`}
+    ${[...new Set(sonBilesenler.map(b => kutuBilgisi(katOf(b)).not).filter(Boolean))].map(n => `<p class="not">${kacis(n)}</p>`).join("")}
+    ${sonUrun.puan ? `<p>${kacis(t("cevrePuani"))} <b>${kacis(sonUrun.puan.toUpperCase())}</b></p>` : ""}
+    ${sonUrun.ham.length ? `<details class="ham"><summary>${kacis(t("hamBilgi"))}</summary><ul>${sonUrun.ham.map(h => `<li>${kacis(h)}</li>`).join("")}</ul></details>` : ""}
+    <p class="not">${kacis(t("offKaynak"))}</p>`;
+}
+
 function elleSecimiGoster() {
   goster("elleSecim");
-  $("malzemeButonlari").innerHTML = Object.entries(MALZEMELER)
-    .map(([k, m]) => `<button class="ikincil" type="button" data-k="${k}">${IKON[k]}<span>${kacis(ml(m.ad))}</span></button>`).join("");
-  $("malzemeButonlari").querySelectorAll("button").forEach(b =>
-    b.addEventListener("click", () => malzemeBilgisiGoster([b.dataset.k], true)));
+  const secenekler = [["pet", t("plastikTur")], ["plastik", t("plastikDiger")], ["cam", ml(MALZEME_TURLERI.cam.ad)],
+                      ["alu", t("aluKutu")], ["celik", t("celikKutu")], ["karton", ml(MALZEME_TURLERI.karton.ad)]];
+  $("malzemeButonlari").innerHTML = secenekler
+    .map(([tur, ad]) => `<button class="ikincil" type="button" data-t="${tur}">${IKON[MALZEME_TURLERI[tur].kat]}<span>${kacis(ad)}</span></button>`).join("");
+  $("malzemeButonlari").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const tur = b.dataset.t;
+    const sekil = { pet: "bottle", alu: "can", celik: "can" }[tur] || null;
+    sonBilesenler = [{ sekil, tur, g: null, adet: 1 }]; tahminSecim = {};
+    urunKartiGoster(true);
+  }));
 }
 
 // =====================================================================
-// MALZEME KARTI: bilgi + ambalaj tipi + adet → çanta / karşılaştır
+// ÜRÜN KARTI: bileşen bileşen karbon, bilgi, adet → çanta / karşılaştır
 // (Tarama tek başına hiçbir şey kaydetmez.)
 // =====================================================================
-const veriBul = (id) => Object.values(MALZEMELER).flatMap(m => m.veri).find(v => v.id === id);
-const malzemeAnahtari = (veriId) => Object.keys(MALZEMELER).find(k => MALZEMELER[k].veri.some(v => v.id === veriId));
-
-// Bir veri türü (pet, cam, alu…) için seçilebilecek ağırlık seçenekleri
-function agirlikSecenekleri(malzeme, veriId) {
-  const liste = [];
-  const off = sonOffAgirlik[malzeme];
-  if (off && (malzeme !== "metal" || (veriId === "alu") === off.alu)) {
-    liste.push({ id: "off", g: off.g, etiket: `${t("offAgirlik")}: ${sayi(off.g)} g`, kaynak: "Open Food Facts" });
-  }
-  (TIPIK_AGIRLIK[veriId] || []).forEach(x => liste.push({ id: x.id, g: x.g, etiket: `${ml(x.ad)} · ${sayi(x.g)} g`, kaynak: AGIRLIK_KAYNAK[x.k].ad }));
-  return liste;
-}
-
-function malzemeBilgisiGoster(liste, kaydir) {
-  secilenMalzemeler = liste;
+let urunAdet = 1;
+function urunKartiGoster(kaydir) {
+  if (kaydir) urunAdet = 1;
   const ulke = ULKELER[durum.ulke];
-  const bolumler = liste.map(k => {
+  const katlar = [...new Set(sonBilesenler.map(katOf))];
+  secilenMalzemeler = katlar;
+  const liste = etkinBilesenler();
+  const oz = karbonOzeti(liste);
+
+  const bilesenHtml = liste.map((b, i) => {
+    const v = bilesenVeri(b);
+    const tipler = !sonBilesenler[i].g && v ? tahminiTipler(b) : [];
+    let agirlik;
+    if (b.g) agirlik = `${sayi(b.g, 2)} g${b.adet > 1 ? ` ×${b.adet}` : ""} · ${kacis(b.tahmini ? t("tahmini") : t("kayitliAgirlik"))}`;
+    else agirlik = kacis(t("agirlikBilinmiyor"));
+    const co2 = !v ? kacis(t("katsayiYok"))
+      : b.g ? `${kacis(t("uretimCo2", co2Format(b.g * b.adet * v.birincil / 1000)))}${b.tahmini ? ` (${kacis(t("tahmini"))})` : ""}` : "";
+    return `<div class="bilesen">
+      <span class="malzeme-ikon">${IKON[katOf(b)]}</span>
+      <div><b>${kacis(sekilAdi(b))}: ${kacis(turAdi(b))}</b>
+        <small>${agirlik}</small>${co2 ? `<small>${co2}</small>` : ""}
+        ${tipler.length ? `<p class="not" style="margin:6px 0 0">${kacis(t("tahminiSec"))}</p>
+          <div class="cipler">${tipler.map(x => `<label><input type="radio" name="tip${i}" value="${x.id}" ${tahminSecim[i] === x.id ? "checked" : ""}>${kacis(x.ad)} · ${sayi(x.g)} g</label>`).join("")}
+          <label><input type="radio" name="tip${i}" value="" ${!tahminSecim[i] ? "checked" : ""}>${kacis(t("bilmiyorum"))}</label></div>
+          <small>${kacis(t("agirlikKaynakNot"))} ${[...new Set(tipler.map(x => x.kaynak))].map(kacis).join(" · ")}</small>` : ""}
+      </div></div>`;
+  }).join("");
+
+  const ozetHtml = oz.tamam
+    ? `<div class="basari">${kacis(t("toplamUretim", co2Format(oz.uretim)))}<br><b>${kacis(t("toplamFark", co2Format(oz.fark)))}</b>
+        ${liste.some(b => b.tahmini) ? `<br><small>(${kacis(t("tahmini"))})</small>` : ""}</div>`
+    : `<div class="uyari">${kacis(t("toplamYok", oz.eksik.join("; ")))}</div>`;
+
+  // Bilgi ve öneriler (öneri yalnızca uygun şekil için, ör. "doldurulabilir şişe" sadece şişede)
+  const bilgiHtml = katlar.map(k => {
     const m = MALZEMELER[k];
-    const renk = ulke.renkler ? ulke.renkler[k] : null;
-    const satirlar = m.veri.map(v => {
-      const azalma = Math.round((1 - v.geri / v.birincil) * 100);
-      return `<tr><td>${kacis(ml(VERI_ADLARI[v.id]))}</td><td class="sayi">${kgFormat(v.birincil)}</td>
-        <td class="sayi">${kgFormat(v.geri)}</td><td class="sayi azalma">−${azalma}%</td></tr>`;
-    }).join("");
-    return `
-      <div class="malzeme-baslik"><span class="malzeme-ikon">${IKON[k]}</span><h3 style="margin:0">${kacis(ml(m.ad))}</h3></div>
-      <div class="bilgi-satir">
-        <span class="renk-nokta" style="background:${renk || "#fff"}"></span>
-        <div><span class="baslik">${kacis(t("nereye"))} · ${ulke.bayrak} ${kacis(ml(ulke.ad))}</span>${kacis(ml(ulke.kutu[k]))}</div>
-      </div>
-      ${ulke.depozitoMalzeme.includes(k) ? `<div class="basari">${kacis(t("depozitoUygun"))}</div>` : ""}
-      <p>${kacis(ml(m.bilgi))}</p>
-      <p><b>${kacis(t("oneri").replace(/:$/, ""))}:</b> ${kacis(ml(m.oneri))}</p>
-      <p class="not" style="margin-bottom:0"><b>${kacis(t("karbon"))}</b> · ${kacis(t("birimNot"))}</p>
-      <table class="karbon-tablo"><thead><tr><th>${kacis(t("thMalzeme"))}</th><th class="sayi">${kacis(t("thSifir"))}</th>
-        <th class="sayi">${kacis(t("thGeri"))}</th><th class="sayi">${kacis(t("thFark"))}</th></tr></thead><tbody>${satirlar}</tbody></table>`;
-  }).join("<hr>");
+    const sekiller = sonBilesenler.filter(b => katOf(b) === k).map(b => b.sekil);
+    const oneriUygun = !m.oneriSekil || sekiller.some(s => m.oneriSekil.includes(s));
+    return `<p><b>${kacis(ml(m.ad))}:</b> ${kacis(ml(m.bilgi))}${oneriUygun ? ` <i>${kacis(t("oneri"))} ${kacis(ml(m.oneri))}</i>` : ""}</p>`;
+  }).join("");
+  const veriler = [...new Set(sonBilesenler.map(b => turBilgi(b.tur).veri).filter(Boolean))].map(veriBul);
+  const tablo = veriler.length ? `
+    <p class="not" style="margin-bottom:0"><b>${kacis(t("karbon"))}</b> · ${kacis(t("birimNot"))}</p>
+    <table class="karbon-tablo"><thead><tr><th>${kacis(t("thMalzeme"))}</th><th class="sayi">${kacis(t("thSifir"))}</th>
+      <th class="sayi">${kacis(t("thGeri"))}</th><th class="sayi">${kacis(t("thFark"))}</th></tr></thead><tbody>
+      ${veriler.map(v => `<tr><td>${kacis(ml(VERI_ADLARI[v.id]))}</td><td class="sayi">${kgFormat(v.birincil)}</td>
+        <td class="sayi">${kgFormat(v.geri)}</td><td class="sayi azalma">−${Math.round((1 - v.geri / v.birincil) * 100)}%</td></tr>`).join("")}
+    </tbody></table>` : "";
+  // Depozito yalnızca içecek ambalajı (şişe/kutu) için
+  const depozito = sonBilesenler.some(b => ulke.depozitoMalzeme.includes(katOf(b)) && [null, "bottle", "can"].includes(b.sekil));
 
-  const secenekler = liste.flatMap(k => MALZEMELER[k].veri.map(v => ({ k, v })));
-  const radyo = secenekler.length > 1
-    ? `<div class="cipler">${secenekler.map((s, i) =>
-        `<label><input type="radio" name="veriSec" value="${i}" ${i === 0 ? "checked" : ""}>${kacis(ml(VERI_ADLARI[s.v.id]))}</label>`).join("")}</div>`
-    : "";
-
-  $("malzemeBilgi").innerHTML = bolumler + `
-    <hr>
-    ${radyo}
-    <div id="tipAlani"></div>
-    <div id="hesapSonuc"></div>
+  $("malzemeBilgi").innerHTML = `
+    <h3 style="margin-top:0">${kacis(t("karbon"))}</h3>
+    ${bilesenHtml}
+    ${ozetHtml}
+    ${depozito ? `<div class="basari">${kacis(t("depozitoUygun"))}</div>` : ""}
+    <hr>${bilgiHtml}${tablo}
     <div class="adet-satir"><span>${kacis(t("adet"))}</span>
-      <div class="adet"><button type="button" id="adetEksi" aria-label="−">−</button><output id="adetDeger">1</output><button type="button" id="adetArti" aria-label="+">+</button></div>
+      <div class="adet"><button type="button" id="adetEksi" aria-label="−">−</button><output id="adetDeger">${urunAdet}</output><button type="button" id="adetArti" aria-label="+">+</button></div>
     </div>
     <div class="ikili">
       <button id="cantayaBtn" class="birincil" type="button">${kacis(t("cantayaEkle"))}</button>
@@ -417,50 +538,25 @@ function malzemeBilgisiGoster(liste, kaydir) {
     <button id="haritaBtn" class="ikincil" type="button">${kacis(t("haritaBtn"))}</button>`;
   goster("malzemeBilgi");
 
-  let adet = 1;
-  const seciliVeri = () => {
-    const r = document.querySelector('input[name="veriSec"]:checked');
-    return secenekler[r ? Number(r.value) : 0];
-  };
-  const seciliAgirlik = () => {
-    const s = seciliVeri();
-    const r = document.querySelector('input[name="tipSec"]:checked');
-    return r && r.value !== "yok" ? agirlikSecenekleri(s.k, s.v.id).find(x => x.id === r.value) || null : null;
-  };
-  const hesapGoster = () => {
-    const s = seciliVeri(), a = seciliAgirlik();
-    $("hesapSonuc").innerHTML = a
-      ? `<div class="basari">${kacis(t("uretimCo2", co2Format(a.g * s.v.birincil / 1000)))}<br>
-          <b>${kacis(t("geriFark", co2Format(a.g * (s.v.birincil - s.v.geri) / 1000)))}</b></div>`
-      : "";
-  };
-  const tipCiz = () => {
-    const s = seciliVeri();
-    const ops = agirlikSecenekleri(s.k, s.v.id);
-    if (!ops.length) { $("tipAlani").innerHTML = `<p class="not">${kacis(t("agirlikVeriYok"))}</p>`; hesapGoster(); return; }
-    const varsayilan = ops[0].id === "off" ? "off" : "yok";
-    $("tipAlani").innerHTML = `<p class="not" style="margin:12px 0 0">${kacis(t("ambalajTipi"))}</p>
-      <div class="cipler">${ops.map(o => `<label><input type="radio" name="tipSec" value="${o.id}" ${o.id === varsayilan ? "checked" : ""}>${kacis(o.etiket)}</label>`).join("")}
-        <label><input type="radio" name="tipSec" value="yok" ${varsayilan === "yok" ? "checked" : ""}>${kacis(t("bilmiyorum"))}</label></div>
-      <p class="not">${kacis(t("agirlikKaynakNot"))} ${[...new Set(ops.map(o => o.kaynak))].map(kacis).join(" · ")}</p>`;
-    document.querySelectorAll('input[name="tipSec"]').forEach(r => r.addEventListener("change", hesapGoster));
-    hesapGoster();
-  };
-  tipCiz();
-  document.querySelectorAll('input[name="veriSec"]').forEach(r => r.addEventListener("change", tipCiz));
-  const adetYaz = () => { $("adetDeger").textContent = adet; };
-  $("adetEksi").addEventListener("click", () => { adet = Math.max(1, adet - 1); adetYaz(); });
-  $("adetArti").addEventListener("click", () => { adet = Math.min(CANTA_AYAR.enFazlaAdet, adet + 1); adetYaz(); });
-
-  const kalem = () => {
-    const s = seciliVeri(), a = seciliAgirlik();
-    return { ad: sonUrunAdi || ml(VERI_ADLARI[s.v.id]), b: sonBarkod, m: s.k, v: s.v.id, g: a ? a.g : null, gt: a ? a.etiket : "" };
-  };
-  $("cantayaBtn").addEventListener("click", () => cantayaEkle(kalem(), adet));
+  sonBilesenler.forEach((_, i) => document.querySelectorAll(`input[name="tip${i}"]`).forEach(r =>
+    r.addEventListener("change", () => { tahminSecim[i] = r.value || undefined; urunKartiGoster(false); })));
+  $("adetEksi").addEventListener("click", () => { urunAdet = Math.max(1, urunAdet - 1); $("adetDeger").textContent = urunAdet; });
+  $("adetArti").addEventListener("click", () => { urunAdet = Math.min(CANTA_AYAR.enFazlaAdet, urunAdet + 1); $("adetDeger").textContent = urunAdet; });
+  const kalem = () => ({
+    ad: sonUrunAdi || turAdi(sonBilesenler[0]), b: sonBarkod,
+    bl: etkinBilesenler().map(b => ({ sekil: b.sekil, tur: b.tur, g: b.g, adet: b.adet, tahmini: b.tahmini }))
+  });
+  $("cantayaBtn").addEventListener("click", () => cantayaEkle(kalem(), urunAdet));
   $("karsilastirBtn").addEventListener("click", () => karsilastirmayaEkle(kalem()));
   $("haritaBtn").addEventListener("click", haritaAc);
   if (kaydir) $("malzemeBilgi").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+// Kayıtlı kalem (çanta/karşılaştır/geçmiş) yardımcıları — eski sürüm kayıtlarını da okur
+const kalemBilesenleri = (x) => x.bl || (x.v ? [{ sekil: null, tur: { pet: "pet", cam: "cam", alu: "alu", celik: "celik", karton: "karton" }[x.v] || "plastik", g: x.g || null, adet: 1 }] : []);
+const kalemKatlari = (x) => [...new Set(kalemBilesenleri(x).map(katOf))];
+const depozitoyaUygun = (x, ulke) => kalemBilesenleri(x).some(b => ulke.depozitoMalzeme.includes(katOf(b)) && [null, "bottle", "can"].includes(b.sekil));
+const kalemMalzemeMetni = (x) => kalemBilesenleri(x).map(b => `${sekilAdi(b)}: ${turAdi(b)}`).join(" · ");
 
 // =====================================================================
 // KARŞILAŞTIR (alışveriş için, hiçbir şey kaydetmez)
@@ -474,19 +570,19 @@ function karsilastirmayaEkle(k) {
 function karsilastirCiz(kaydir) {
   const l = durum.karsilastir;
   if (!l.length) { gizle("karsilastirKart"); return; }
-  const co2 = (x) => x.g ? x.g * veriBul(x.v).birincil / 1000 : null;
-  const sayilar = l.map(co2).filter(x => x != null);
+  const ozet = (x) => karbonOzeti(kalemBilesenleri(x));
+  const sayilar = l.map(ozet).filter(o => o.tamam).map(o => o.uretim);
   const enAz = sayilar.length >= 2 ? Math.min(...sayilar) : null;
-  const ulke = ULKELER[durum.ulke];
   $("karsilastirKart").innerHTML = `
     <div class="kart-ust"><h3 style="margin:0">${kacis(t("karsilastirBaslik"))}</h3><span class="not">${l.length}/3</span></div>
     <p class="not">${kacis(t("karsilastirAlt"))}</p>
     <table class="karsilastir-tablo"><thead><tr><th>${kacis(t("thUrun"))}</th><th>${kacis(t("thAmbalaj"))}</th>
       <th class="sayi">${kacis(t("thAgirlik"))}</th><th class="sayi">${kacis(t("thUretim"))}</th></tr></thead><tbody>
-      ${l.map(x => { const c = co2(x); return `<tr class="${c != null && c === enAz ? "en-iyi" : ""}">
-        <td>${kacis(x.ad)}</td>
-        <td>${kacis(ml(VERI_ADLARI[x.v]))}${ulke.depozitoMalzeme.includes(x.m) ? ` <span class="rozetcik">${kacis(t("depozitoBaslik"))}</span>` : ""}</td>
-        <td class="sayi">${x.g ? sayi(x.g) + " g" : "–"}</td>
+      ${l.map(x => { const o = ozet(x), bl = kalemBilesenleri(x), c = o.tamam ? o.uretim : null;
+        const g = bl.every(b => b.g) ? bl.reduce((a, b) => a + b.g * b.adet, 0) : null;
+        return `<tr class="${c != null && c === enAz ? "en-iyi" : ""}">
+        <td>${kacis(x.ad)}</td><td>${kacis(kalemMalzemeMetni(x))}</td>
+        <td class="sayi">${g ? sayi(g, 1) + " g" : "–"}</td>
         <td class="sayi">${c != null ? co2Format(c) : "–"}${c != null && c === enAz ? `<br><small>${kacis(t("enDusuk"))}</small>` : ""}</td></tr>`; }).join("")}
     </tbody></table>
     <p class="not">${kacis(t("karsilastirNot"))}</p>
@@ -511,7 +607,8 @@ function cantayaEkle(k, adet) {
   const bos = CANTA_AYAR.enFazlaAdet - cantaAdet();
   if (bos <= 0) { toast(t("cantaDolu", CANTA_AYAR.enFazlaAdet)); return; }
   adet = Math.min(adet, bos);
-  const ayni = durum.canta.find(x => x.b === k.b && x.v === k.v && x.g === k.g && x.ad === k.ad);
+  const anahtar = (x) => JSON.stringify([x.b, x.ad, kalemBilesenleri(x)]);
+  const ayni = durum.canta.find(x => anahtar(x) === anahtar(k));
   if (ayni) ayni.adet += adet; else durum.canta.push({ ...k, adet, id: Date.now() + Math.random() });
   cantaKaydet();
   toast(t("cantayaEklendi", adet));
@@ -519,11 +616,11 @@ function cantayaEkle(k, adet) {
 
 function cantaCiz() {
   const ulke = ULKELER[durum.ulke];
-  const depozitoVar = durum.canta.some(x => ulke.depozitoMalzeme.includes(x.m));
+  const depozitoVar = durum.canta.some(x => depozitoyaUygun(x, ulke));
   const satirlar = durum.canta.map(x => `
     <div class="canta-satir" data-id="${x.id}">
-      <span class="malzeme-ikon">${IKON[x.m]}</span>
-      <div><b>${kacis(x.ad)}</b><small>${kacis(ml(VERI_ADLARI[x.v]))}${x.g ? " · " + sayi(x.g) + " g" : ""}</small></div>
+      <span class="malzeme-ikon">${IKON[kalemKatlari(x)[0] || "plastik"]}</span>
+      <div><b>${kacis(x.ad)}</b><small>${kacis(kalemMalzemeMetni(x))}</small></div>
       <div class="adet"><button type="button" data-is="-">−</button><output>${x.adet}</output><button type="button" data-is="+">+</button></div>
       <button type="button" class="metin" data-is="sil">${kacis(t("sil"))}</button>
     </div>`).join("");
@@ -616,18 +713,19 @@ function cantayiKaydet(dogrulandi, iade) {
   let toplamCo2g = 0, toplamPuan = 0, sinirDoldu = false;
   const yeni = [];
   durum.canta.forEach(x => {
-    const v = veriBul(x.v);
-    const co2 = x.g ? x.g * x.adet * (v.birincil - v.geri) / 1000 : 0;   // kg CO2e/ton × g ÷ 1000 = g CO2e
+    const bl = kalemBilesenleri(x), oz = karbonOzeti(bl);
+    const co2 = oz.tamam ? oz.fark * x.adet : 0;   // toplam yalnızca tüm bileşenler biliniyorsa
     let puanliAdet = 0;
     if (dogrulandi) { puanliAdet = Math.min(x.adet, kalanPuanli); kalanPuanli -= puanliAdet; if (puanliAdet < x.adet) sinirDoldu = true; }
     const p = puanliAdet * CANTA_AYAR.adetPuan;
-    yeni.push({ t: simdi, m: x.m, v: x.v, g: x.g, adet: x.adet, co2, p, ad: x.ad, b: x.b,
-                iade: iade && ulke.depozitoMalzeme.includes(x.m), dg: dogrulandi });
+    const katlar = kalemKatlari(x);
+    yeni.push({ t: simdi, m: katlar[0], ms: katlar, bl, adet: x.adet, co2, p, ad: x.ad, b: x.b,
+                iade: iade && depozitoyaUygun(x, ulke), dg: dogrulandi });
     toplamCo2g += co2; toplamPuan += p;
   });
   durum.kayitlar = [...yeni, ...durum.kayitlar].slice(0, 1000);
   durum.puan += toplamPuan;
-  const ilkMalzeme = durum.canta[0] ? durum.canta[0].m : null;
+  const ilkMalzeme = durum.canta[0] ? kalemKatlari(durum.canta[0])[0] : null;
   durum.canta = [];
   depo.yaz("kayitlar", durum.kayitlar); depo.yaz("puan", durum.puan); cantaKaydet();
   cantaCiz();
@@ -653,8 +751,8 @@ function rozetleriKontrolEt() {
   const k = puanli(), seri = seriHesapla(), co2 = toplamCo2(k);
   const kosullar = {
     ilk: k.length >= 1, seri3: seri >= 3, seri7: seri >= 7,
-    cam: k.some(x => x.m === "cam"),
-    metal5: adetTop(k.filter(x => x.m === "metal")) >= 5,
+    cam: k.some(x => (x.ms || [x.m]).includes("cam")),
+    metal5: adetTop(k.filter(x => (x.ms || [x.m]).includes("metal"))) >= 5,
     g100: co2 >= 100, kg1: co2 >= 1000,
     depozito: k.some(x => x.iade),
     merakli: durum.bilgiler.length >= 5,
@@ -728,8 +826,8 @@ function cuzdanCiz() {
     const tarih = new Date(k.t).toLocaleDateString(yerel(), { day: "numeric", month: "short" });
     const etiket = k.p > 0 ? `<span class="rozetcik">${kacis(t("dogrulandiKayit"))}</span>` : `<span class="rozetcik gri">${kacis(t("dogrulanmadiKayit"))}</span>`;
     return `<div class="gecmis-satir">
-      <span>${kacis(k.ad || ml(VERI_ADLARI[k.v]))}${(k.adet || 1) > 1 ? ` ×${k.adet}` : ""} ${etiket}${k.iade ? ` <span class="rozetcik">${kacis(t("depozitoBaslik"))}</span>` : ""}
-        <br><small>${tarih} · ${kacis(ml(VERI_ADLARI[k.v]))}${k.g ? " · " + sayi(k.g) + " g" : ""}</small></span>
+      <span>${kacis(k.ad || kalemMalzemeMetni(k))}${(k.adet || 1) > 1 ? ` ×${k.adet}` : ""} ${etiket}${k.iade ? ` <span class="rozetcik">${kacis(t("depozitoBaslik"))}</span>` : ""}
+        <br><small>${tarih} · ${kacis(kalemMalzemeMetni(k))}</small></span>
       <span>${k.co2 ? co2Format(k.co2) : "–"}</span></div>`;
   }).join("");
 
@@ -784,15 +882,17 @@ function ulkeCiz() {
   if (!durum.gorulenUlkeler.includes(durum.ulke)) {
     durum.gorulenUlkeler.push(durum.ulke); depo.yaz("ulkeler", durum.gorulenUlkeler); rozetleriKontrolEt();
   }
+  const link = (url) => url ? ` <a href="${kacis(url)}" target="_blank" rel="noopener">${kacis(t("kaynak"))}</a>` : "";
   const secim = Object.entries(ULKELER).map(([k, x]) =>
     `<option value="${k}" ${k === durum.ulke ? "selected" : ""}>${x.bayrak} ${kacis(ml(x.ad))}</option>`).join("");
   const kutular = Object.keys(MALZEMELER).map(k => {
     const renk = u.renkler ? u.renkler[k] : null;
+    const kb = kutuBilgisi(k);
     return `<div class="bilgi-satir">
       <span class="renk-nokta" style="background:${renk || "#fff"}"></span>
-      <div><span class="baslik">${kacis(ml(MALZEMELER[k].ad))}</span>${kacis(ml(u.kutu[k]))}</div></div>`;
+      <div><span class="baslik">${kacis(ml(MALZEMELER[k].ad))}</span>${kacis(kb.metin)}${link(kb.kaynak)}
+        ${kb.not ? `<small class="not" style="display:block">${kacis(kb.not)}</small>` : ""}</div></div>`;
   }).join("");
-  const link = (url) => url ? ` <a href="${kacis(url)}" target="_blank" rel="noopener">${kacis(t("kaynak"))}</a>` : "";
   $("ulke").innerHTML = `
     <div class="kart">
       <label class="etiketli" style="margin-top:0">${kacis(t("ulkeBaslik"))}<select id="ulkeSecimRehber">${secim}</select></label>
@@ -812,7 +912,7 @@ function ulkeCiz() {
   $("ulkeSecimRehber").addEventListener("change", (e) => {
     durum.ulke = e.target.value; depo.yaz("ulke", durum.ulke);
     $("ulkeSecimTara").value = durum.ulke;
-    if (secilenMalzemeler.length) malzemeBilgisiGoster(secilenMalzemeler, false);
+    urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
     ulkeCiz();
   });
 }

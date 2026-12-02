@@ -21,12 +21,13 @@ const MALZEMELER = {
     emoji: "🧴",
     osm: ["plastic", "plastic_bottles", "plastic_packaging", "PET"],
     veri: [{ id: "pet", birincil: 3861.58, geri: 2211.58 }],
-    ad: { tr: "Plastik (PET vb.)", en: "Plastic (PET etc.)", it: "Plastica (PET ecc.)" },
+    ad: { tr: "Plastik", en: "Plastic", it: "Plastica" },
     bilgi: {
       tr: "Çoğu PET şişe geri dönüştürülebilir; diğer plastik türlerinde bu değişir.",
       en: "Most PET bottles are recyclable; for other plastics it varies.",
       it: "La maggior parte delle bottiglie in PET è riciclabile; per le altre plastiche dipende."
     },
+    oneriSekil: ["bottle"],   // bu öneri yalnızca şişe için gösterilir
     oneri: {
       tr: "Tekrar doldurulabilir şişe veya depozitolu ambalaj tercih et.",
       en: "Prefer a refillable bottle or deposit packaging.",
@@ -62,6 +63,7 @@ const MALZEMELER = {
       en: "Recyclable; making aluminium from recycled material emits far less.",
       it: "Riciclabile; produrre alluminio da materiale riciclato emette molto meno."
     },
+    oneriSekil: ["can"],      // bu öneri yalnızca içecek/konserve kutusu için gösterilir
     oneri: {
       tr: "Kutuyu boş ve temiz şekilde at.",
       en: "Throw the can away empty and clean.",
@@ -86,10 +88,58 @@ const MALZEMELER = {
   }
 };
 
+// ---------------------------------------------------------------------
+// 1b) MALZEME TÜRLERİ (ambalaj bileşenleri için)
+// kat  = atık kategorisi (hangi kutuya gideceği, MALZEMELER anahtarı)
+// veri = karbon katsayısı satırı (MALZEMELER[kat].veri içindeki id).
+//        null → bu tür için doğrulanmış katsayı yok, CO2e HESAPLANMAZ.
+// Not: DESNZ tablosunda "Average plastics", HDPE, PP, LDPE, PS ve kâğıt
+// için de satırlar var; ancak 2026 değerleri bu projede henüz kontrol
+// edilmediği için eklenmedi. Kontrol edilince buraya eklenebilir.
+// ---------------------------------------------------------------------
+const MALZEME_TURLERI = {
+  pet:    { kat: "plastik", veri: "pet",    ad: { tr: "PET plastik", en: "PET plastic", it: "Plastica PET" } },
+  hdpe:   { kat: "plastik", veri: null,     ad: { tr: "HDPE plastik", en: "HDPE plastic", it: "Plastica HDPE" } },
+  ldpe:   { kat: "plastik", veri: null,     ad: { tr: "LDPE plastik", en: "LDPE plastic", it: "Plastica LDPE" } },
+  pp:     { kat: "plastik", veri: null,     ad: { tr: "PP plastik", en: "PP plastic", it: "Plastica PP" } },
+  ps:     { kat: "plastik", veri: null,     ad: { tr: "PS plastik", en: "PS plastic", it: "Plastica PS" } },
+  plastik:{ kat: "plastik", veri: null,     ad: { tr: "Plastik (türü belirtilmemiş)", en: "Plastic (type not specified)", it: "Plastica (tipo non specificato)" } },
+  cam:    { kat: "cam",     veri: "cam",    ad: { tr: "Cam", en: "Glass", it: "Vetro" } },
+  alu:    { kat: "metal",   veri: "alu",    ad: { tr: "Alüminyum", en: "Aluminium", it: "Alluminio" } },
+  celik:  { kat: "metal",   veri: "celik",  ad: { tr: "Çelik (teneke)", en: "Steel (tin)", it: "Acciaio (latta)" } },
+  metal:  { kat: "metal",   veri: null,     ad: { tr: "Metal (türü belirtilmemiş)", en: "Metal (type not specified)", it: "Metallo (tipo non specificato)" } },
+  karton: { kat: "karton",  veri: "karton", ad: { tr: "Karton", en: "Cardboard", it: "Cartone" } },
+  kagit:  { kat: "karton",  veri: null,     ad: { tr: "Kâğıt", en: "Paper", it: "Carta" } },
+  icecekKarton: { kat: "karton", veri: null, ad: { tr: "İçecek kartonu (çok katmanlı)", en: "Beverage carton (multilayer)", it: "Cartone per bevande (multistrato)" } }
+};
+
+// Ambalaj bileşeni şekilleri (Open Food Facts "shape" değerleri)
+const SEKILLER = {
+  bottle: { tr: "Şişe", en: "Bottle", it: "Bottiglia" },
+  jar:    { tr: "Kavanoz", en: "Jar", it: "Barattolo" },
+  can:    { tr: "Teneke kutu", en: "Can", it: "Lattina" },
+  cap:    { tr: "Kapak", en: "Cap", it: "Tappo" },
+  lid:    { tr: "Kapak", en: "Lid", it: "Coperchio" },
+  seal:   { tr: "Mühür", en: "Seal", it: "Sigillo" },
+  label:  { tr: "Etiket", en: "Label", it: "Etichetta" },
+  box:    { tr: "Kutu (karton)", en: "Box", it: "Scatola" },
+  bag:    { tr: "Poşet", en: "Bag", it: "Sacchetto" },
+  film:   { tr: "Film", en: "Film", it: "Pellicola" },
+  tray:   { tr: "Tepsi", en: "Tray", it: "Vaschetta" },
+  wrapper:{ tr: "Sargı", en: "Wrapper", it: "Involucro" },
+  tub:    { tr: "Kap", en: "Tub", it: "Vasetto" },
+  sleeve: { tr: "Kılıf", en: "Sleeve", it: "Fascetta" },
+  packet: { tr: "Paket", en: "Packet", it: "Pacchetto" },
+  brick:  { tr: "Karton kutu (içecek)", en: "Carton", it: "Brick" }
+};
+// Farklı adlarla gelen aynı şekiller
+const SEKIL_ESANLAM = { "bottle-cap": "cap", "drink-can": "can", "pot": "jar", "jar-lid": "lid", "carton": "brick", "sachet": "packet", "pouch": "bag" };
+
 const VERI_ADLARI = {
   pet:    { tr: "PET (şişe plastiği)", en: "PET (bottle plastic)", it: "PET (plastica delle bottiglie)" },
   cam:    { tr: "Cam", en: "Glass", it: "Vetro" },
-  alu:    { tr: "Alüminyum kutu", en: "Aluminium can", it: "Lattina in alluminio" },
+  // DESNZ satırı: "Aluminium cans and foil" → kutu ve folyo (ör. kavanoz mühürü) için geçerli
+  alu:    { tr: "Alüminyum (kutu ve folyo)", en: "Aluminium (cans and foil)", it: "Alluminio (lattine e fogli)" },
   celik:  { tr: "Çelik (teneke) kutu", en: "Steel (tin) can", it: "Barattolo in acciaio" },
   karton: { tr: "Karton", en: "Cardboard", it: "Cartone" }
 };
@@ -437,7 +487,17 @@ const ROZETLER = [
 // ---------------------------------------------------------------------
 const METINLER = {
   tr: {
+    bilesenler: "Ambalaj bileşenleri", hamBilgi: "Veritabanındaki ham bilgi",
+    agirlikBilinmiyor: "ağırlık bilinmiyor", katsayiYok: "bu malzeme için karbon katsayısı yok",
+    kayitliAgirlik: "kayıtlı ağırlık", tahmini: "tahmini", tahminiSec: "Ağırlığı bilmiyorsan tahmini bir tip seç (isteğe bağlı):",
+    toplamUretim: (x) => `Ambalajın tamamını sıfırdan üretmek: ${x} CO₂e`,
+    toplamFark: (x) => `Tamamı geri dönüştürülürse ${x} CO₂e daha az`,
+    toplamYok: (l) => `Toplam hesaplanamadı: ${l}.`,
+    eksikAgirlik: (b) => `${b} → ağırlık bilinmiyor`, eksikKatsayi: (b) => `${b} → karbon katsayısı yok`,
+    bilesenYok: "Bu üründe ambalaj bileşeni bilgisi yok. Malzemeyi aşağıdan seç.",
+    ambalajGenel: "Ambalaj", adetBirim: (n) => `${n} adet`, kayitDisi: "kayıtlı değil",
     menu: "Menü", metaAciklama: "Rinascita: atıklarına yeni bir hayat ver. Ürününü tara, ambalajının karbon etkisini ve nereye atılacağını öğren.",
+    plastikTur: "PET şişe", plastikDiger: "Diğer plastik", aluKutu: "Alüminyum kutu", celikKutu: "Çelik (teneke) kutu",
     elleNot: "Kamera barkodu okuyamazsa buraya yazabilirsin; puanda fark yok.",
     sekmeCanta: "Çanta", cantaBaslik: "Geri dönüşüm çantan",
     cantaAlt: "Evde biriktirdiklerini tara ve çantaya ekle. Geri dönüşüm kutusuna ya da iade makinesine attıktan sonra “Çantayı boşalttım”a bas; puanların yüklenir.",
@@ -523,7 +583,17 @@ const METINLER = {
     kaynaklar: "Kaynaklar", veriKaynak: "Karbon verisi:"
   },
   en: {
+    bilesenler: "Packaging components", hamBilgi: "Raw database information",
+    agirlikBilinmiyor: "weight unknown", katsayiYok: "no carbon factor for this material",
+    kayitliAgirlik: "recorded weight", tahmini: "estimated", tahminiSec: "If you don't know the weight, pick an estimated type (optional):",
+    toplamUretim: (x) => `Making the whole packaging from scratch: ${x} CO₂e`,
+    toplamFark: (x) => `If all of it is recycled: ${x} CO₂e less`,
+    toplamYok: (l) => `Total could not be calculated: ${l}.`,
+    eksikAgirlik: (b) => `${b} → weight unknown`, eksikKatsayi: (b) => `${b} → no carbon factor`,
+    bilesenYok: "This product has no packaging component data. Pick the material below.",
+    ambalajGenel: "Packaging", adetBirim: (n) => `${n} pcs`, kayitDisi: "not recorded",
     menu: "Menu", metaAciklama: "Rinascita: give your waste a new life. Scan a product to see its packaging's carbon impact and which bin it goes in.",
+    plastikTur: "PET bottle", plastikDiger: "Other plastic", aluKutu: "Aluminium can", celikKutu: "Steel (tin) can",
     elleNot: "If the camera can't read the barcode, type it here; it earns the same points.",
     sekmeCanta: "Bag", cantaBaslik: "Your recycling bag",
     cantaAlt: "Scan what you collect at home and add it to the bag. After putting it in a recycling bin or return machine, tap “I emptied my bag” to get your points.",
@@ -609,7 +679,17 @@ const METINLER = {
     kaynaklar: "Sources", veriKaynak: "Carbon data:"
   },
   it: {
+    bilesenler: "Componenti dell'imballaggio", hamBilgi: "Dati grezzi del database",
+    agirlikBilinmiyor: "peso sconosciuto", katsayiYok: "nessun fattore di carbonio per questo materiale",
+    kayitliAgirlik: "peso registrato", tahmini: "stimato", tahminiSec: "Se non conosci il peso, scegli un tipo stimato (facoltativo):",
+    toplamUretim: (x) => `Produrre l'intero imballaggio da zero: ${x} CO₂e`,
+    toplamFark: (x) => `Se viene riciclato tutto: ${x} CO₂e in meno`,
+    toplamYok: (l) => `Totale non calcolabile: ${l}.`,
+    eksikAgirlik: (b) => `${b} → peso sconosciuto`, eksikKatsayi: (b) => `${b} → nessun fattore di carbonio`,
+    bilesenYok: "Questo prodotto non ha dati sui componenti dell'imballaggio. Scegli il materiale qui sotto.",
+    ambalajGenel: "Imballaggio", adetBirim: (n) => `${n} pz`, kayitDisi: "non registrato",
     menu: "Menu", metaAciklama: "Rinascita: dai nuova vita ai tuoi rifiuti. Scansiona un prodotto per vedere l'impatto di carbonio dell'imballaggio e dove buttarlo.",
+    plastikTur: "Bottiglia PET", plastikDiger: "Altra plastica", aluKutu: "Lattina in alluminio", celikKutu: "Barattolo in acciaio",
     elleNot: "Se la fotocamera non legge il codice, scrivilo qui; i punti sono gli stessi.",
     sekmeCanta: "Borsa", cantaBaslik: "La tua borsa del riciclo",
     cantaAlt: "Scansiona ciò che raccogli a casa e aggiungilo alla borsa. Dopo averlo messo nel contenitore o nella macchina, tocca “Ho svuotato la borsa” per ricevere i punti.",

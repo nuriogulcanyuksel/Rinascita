@@ -224,3 +224,14 @@ button.metin { background: none; border: 0; color: var(--hata); padding: 4px 6px
   button.ikincil { background: transparent; }
   .uyari { border-color: #5a4a26; }
 }
+
+/* ---------- Ambalaj bileşenleri ---------- */
+.bilesen-liste { margin: 0; padding-left: 18px; }
+.bilesen-liste li { margin: 4px 0; }
+.bilesen { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
+.bilesen .malzeme-ikon { width: 34px; height: 34px; }
+.bilesen > div { flex: 1; min-width: 0; }
+.bilesen small { display: block; }
+details.ham { margin-top: 10px; font-size: .85rem; color: var(--soluk); }
+details.ham summary { cursor: pointer; }
+details.ham ul { margin: 6px 0 0; padding-left: 18px; word-break: break-word; }
