@@ -1,7 +1,7 @@
 // Rinascita service worker: uygulama dosyalarını önbelleğe alır, böylece
 // uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
 // Kodu güncellediğinde SURUM değerini artır (ör. rinascita-v4), yoksa eski dosyalar kalır.
-const SURUM = "rinascita-v5";
+const SURUM = "rinascita-v6";
 const UYGULAMA_DOSYALARI = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
@@ -14,7 +14,8 @@ const KUTUPHANELER = [
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SURUM).then(async (c) => {
-    await c.addAll(UYGULAMA_DOSYALARI);
+    // cache: "reload" → tarayıcının HTTP önbelleğini atla; yoksa yeni sürüm eski dosyalarla kurulabiliyor
+    await c.addAll(UYGULAMA_DOSYALARI.map(u => new Request(u, { cache: "reload" })));
     // Kütüphaneler alınamazsa kurulum yine de tamamlansın
     await Promise.all(KUTUPHANELER.map(u => c.add(u).catch(() => {})));
   }));
