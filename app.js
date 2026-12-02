@@ -960,7 +960,7 @@ async function noktalariYukle(merkez, varsayilan) {
       eslesir ? uygun++ : belirsiz++;
       const renk = eslesir ? "#1f6b3a" : "#9aa39b";
       const ad = tg.name || (iadeMakinasi ? t("iadeMakinasi") : t("geriDonusumNoktasi"));
-      const detay = turler.length ? `${t("kabul")} ${turler.join(", ")}` : t("turYok");
+      const detay = turler.length ? `${t("kabul")} ${turler.map(x => OSM_TURLERI[x] ? ml(OSM_TURLERI[x]) : x.replace(/_/g, " ")).join(", ")}` : t("turYok");
       window.L.circleMarker([lat, lon], { radius: 7, color: renk, fillColor: renk, fillOpacity: .85 }).addTo(katman)
         .bindPopup(`<b>${kacis(ad)}</b><br>${kacis(detay)}<br><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=19/${lat}/${lon}" target="_blank" rel="noopener">${kacis(t("haritadaAc"))}</a>`);
     });

@@ -135,6 +135,24 @@ const SEKILLER = {
 // Farklı adlarla gelen aynı şekiller
 const SEKIL_ESANLAM = { "bottle-cap": "cap", "drink-can": "can", "pot": "jar", "jar-lid": "lid", "carton": "brick", "sachet": "packet", "pouch": "bag" };
 
+// Haritadaki OpenStreetMap "recycling:*" türlerinin adları (açılır pencerede gösterilir)
+const OSM_TURLERI = {
+  plastic: { tr: "plastik", en: "plastic", it: "plastica" },
+  plastic_bottles: { tr: "plastik şişe", en: "plastic bottles", it: "bottiglie di plastica" },
+  plastic_packaging: { tr: "plastik ambalaj", en: "plastic packaging", it: "imballaggi in plastica" },
+  PET: { tr: "PET", en: "PET", it: "PET" },
+  glass: { tr: "cam", en: "glass", it: "vetro" },
+  glass_bottles: { tr: "cam şişe", en: "glass bottles", it: "bottiglie di vetro" },
+  cans: { tr: "kutu (içecek/konserve)", en: "cans", it: "lattine" },
+  aluminium: { tr: "alüminyum", en: "aluminium", it: "alluminio" },
+  scrap_metal: { tr: "hurda metal", en: "scrap metal", it: "rottami metallici" },
+  tin: { tr: "teneke", en: "tin", it: "latta" },
+  paper: { tr: "kâğıt", en: "paper", it: "carta" },
+  cardboard: { tr: "karton", en: "cardboard", it: "cartone" },
+  paper_packaging: { tr: "kâğıt ambalaj", en: "paper packaging", it: "imballaggi in carta" },
+  beverage_cartons: { tr: "içecek kartonu", en: "beverage cartons", it: "cartoni per bevande" }
+};
+
 const VERI_ADLARI = {
   pet:    { tr: "PET (şişe plastiği)", en: "PET (bottle plastic)", it: "PET (plastica delle bottiglie)" },
   cam:    { tr: "Cam", en: "Glass", it: "Vetro" },
