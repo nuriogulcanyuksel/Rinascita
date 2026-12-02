@@ -437,6 +437,7 @@ const ROZETLER = [
 // ---------------------------------------------------------------------
 const METINLER = {
   tr: {
+    menu: "Menü", metaAciklama: "Rinascita: atıklarına yeni bir hayat ver. Ürününü tara, ambalajının karbon etkisini ve nereye atılacağını öğren.",
     elleNot: "Kamera barkodu okuyamazsa buraya yazabilirsin; puanda fark yok.",
     sekmeCanta: "Çanta", cantaBaslik: "Geri dönüşüm çantan",
     cantaAlt: "Evde biriktirdiklerini tara ve çantaya ekle. Geri dönüşüm kutusuna ya da iade makinesine attıktan sonra “Çantayı boşalttım”a bas; puanların yüklenir.",
@@ -522,6 +523,7 @@ const METINLER = {
     kaynaklar: "Kaynaklar", veriKaynak: "Karbon verisi:"
   },
   en: {
+    menu: "Menu", metaAciklama: "Rinascita: give your waste a new life. Scan a product to see its packaging's carbon impact and which bin it goes in.",
     elleNot: "If the camera can't read the barcode, type it here; it earns the same points.",
     sekmeCanta: "Bag", cantaBaslik: "Your recycling bag",
     cantaAlt: "Scan what you collect at home and add it to the bag. After putting it in a recycling bin or return machine, tap “I emptied my bag” to get your points.",
@@ -607,6 +609,7 @@ const METINLER = {
     kaynaklar: "Sources", veriKaynak: "Carbon data:"
   },
   it: {
+    menu: "Menu", metaAciklama: "Rinascita: dai nuova vita ai tuoi rifiuti. Scansiona un prodotto per vedere l'impatto di carbonio dell'imballaggio e dove buttarlo.",
     elleNot: "Se la fotocamera non legge il codice, scrivilo qui; i punti sono gli stessi.",
     sekmeCanta: "Borsa", cantaBaslik: "La tua borsa del riciclo",
     cantaAlt: "Scansiona ciò che raccogli a casa e aggiungilo alla borsa. Dopo averlo messo nel contenitore o nella macchina, tocca “Ho svuotato la borsa” per ricevere i punti.",
@@ -636,7 +639,7 @@ const METINLER = {
     dogrulandiKayit: "con punti", dogrulanmadiKayit: "senza punti",
     dogrulanmadiNot: "Nessun punto perché la posizione non è stata verificata, ma la registrazione è salvata.",
     kurallarBaslik: "Come si guadagnano i punti",
-    thMalzeme: "Materiale", thSifir: "Da zero", thGeri: "Riciclato", thFark: "Risparmio", birimNot: "Valori in kg CO₂e per kg di materiale.", barkodLbl: "Codice",
+    thMalzeme: "Materiale", thSifir: "Da zero", thGeri: "Riciclato", thFark: "Risparmio", birimNot: "Valori in kg CO₂e per kg di materiale.", barkodLbl: "Codice a barre",
     tarayiciBaslat: "Avvia la scansione", hizala: "Allinea il codice in orizzontale dentro la cornice",
     okuyucuYukleniyor: "Preparazione del lettore…", okuyucuHata: "Impossibile caricare il lettore. Controlla la connessione.",
     fener: "Torcia", kameraSec: "Fotocamera",

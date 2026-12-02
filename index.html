@@ -47,14 +47,14 @@
         <button id="kameraBtn" class="birincil" type="button" data-i18n="tarayiciBaslat"></button>
         <button id="fotoBtn" class="ikincil" type="button" data-i18n="foto"></button>
       </div>
-      <select id="kameraSecim" class="gizli" aria-label="Kamera"></select>
+      <select id="kameraSecim" class="gizli" data-i18n-aria="kameraSec" aria-label="Kamera"></select>
       <input id="fotoInput" type="file" accept="image/*" capture="environment" class="gizli">
       <p id="okumaDurum" class="durum" role="status"></p>
 
       <details class="elle">
         <summary data-i18n="elleGir"></summary>
         <div class="satir">
-          <input id="barkodInput" type="text" inputmode="numeric" autocomplete="off" placeholder="8690504158912" aria-label="Barkod">
+          <input id="barkodInput" type="text" inputmode="numeric" autocomplete="off" placeholder="8690504158912" data-i18n-aria="barkodLbl" aria-label="Barkod">
           <button id="araBtn" class="ikincil dar" type="button" data-i18n="ara"></button>
         </div>
         <p class="not" data-i18n="elleNot"></p>
@@ -95,7 +95,7 @@
 <div id="toast" class="toast gizli" role="status"></div>
 <button id="yukleBtn" class="yukle gizli" type="button" data-i18n="yukle"></button>
 
-<nav class="alt-menu" aria-label="Menü">
+<nav class="alt-menu" data-i18n-aria="menu" aria-label="Menü">
   <button data-ekran="tara" class="aktif" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
     <span data-i18n="sekmeTara"></span></button>
