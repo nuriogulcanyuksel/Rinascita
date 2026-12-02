@@ -24,6 +24,7 @@ const depo = {
 const durum = {
   dil: depo.oku("dil", "tr"),                 // varsayılan Türkçe; sağ üstten değiştirilebilir
   ulke: depo.oku("ulke", "TR"),
+  sehir: depo.oku("sehir", ""),             // seçili şehir (şehir kuralları için)
   kayitlar: depo.oku("kayitlar", []),       // {t, m, v, g, co2, iade, ad, b, k, p}
   bilgiler: depo.oku("bilgiler", []),
   gorulenUlkeler: depo.oku("ulkeler", []),
@@ -96,9 +97,30 @@ function ulkeSecenekleriniDoldur() {
   $("ulkeSecimTara").innerHTML = Object.entries(ULKELER)
     .map(([k, u]) => `<option value="${k}">${u.bayrak} ${kacis(ml(u.ad))}</option>`).join("");
   $("ulkeSecimTara").value = durum.ulke;
+  sehirSecenekleriniDoldur();
 }
+// Ülkenin şehir kuralı varsa şehir seçimini göster
+function sehirSecenekleri(secili) {
+  const sehirler = SEHIRLER[durum.ulke] || {};
+  return `<option value="">${kacis(t("sehirYok"))}</option>` + Object.entries(sehirler)
+    .map(([k, x]) => `<option value="${k}" ${k === secili ? "selected" : ""}>${kacis(ml(x.ad))}</option>`).join("");
+}
+function sehirSecenekleriniDoldur() {
+  const var_ = Object.keys(SEHIRLER[durum.ulke] || {}).length > 0;
+  if (!var_ || !(SEHIRLER[durum.ulke] || {})[durum.sehir]) durum.sehir = "";
+  $("sehirEtiket").classList.toggle("gizli", !var_);
+  $("sehirSecimTara").innerHTML = sehirSecenekleri(durum.sehir);
+}
+function sehirDegisti(deger) {
+  durum.sehir = deger; depo.yaz("sehir", deger);
+  $("sehirSecimTara").value = deger;
+  urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
+  if (aktifEkran === "ulke") ulkeCiz();
+}
+$("sehirSecimTara").addEventListener("change", (e) => sehirDegisti(e.target.value));
 $("ulkeSecimTara").addEventListener("change", (e) => {
-  durum.ulke = e.target.value; depo.yaz("ulke", durum.ulke);
+  durum.ulke = e.target.value; durum.sehir = ""; depo.yaz("ulke", durum.ulke); depo.yaz("sehir", "");
+  sehirSecenekleriniDoldur();
   urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
   karsilastirCiz();
 });
@@ -389,9 +411,16 @@ function karbonOzeti(liste) {
   return { tamam: liste.length > 0 && eksik.length === 0, uretim, fark, eksik };
 }
 
-// Bir kategori için atık kutusu bilgisi
-function kutuBilgisi(kat, ulkeKodu = durum.ulke) {
-  return { metin: ml(ULKELER[ulkeKodu].kutu[kat]), kaynak: null, not: "" };
+// Bir kategori için atık kutusu bilgisi (şehir kuralı > ülke kuralı)
+function kutuBilgisi(kat, ulkeKodu = durum.ulke, sehirId = durum.sehir) {
+  const u = ULKELER[ulkeKodu];
+  const sehir = sehirId && SEHIRLER[ulkeKodu] && SEHIRLER[ulkeKodu][sehirId];
+  if (sehir) {
+    const kural = sehir.kurallar[kat];
+    if (kural && kural.source) return { metin: ml(kural), kaynak: kural.source, not: t("sehirKurali", ml(sehir.ad)) };
+    return { metin: ml(u.kutu[kat]), kaynak: null, not: t("sehirKuralYok", ml(sehir.ad)) };
+  }
+  return { metin: ml(u.kutu[kat]), kaynak: null, not: "" };
 }
 
 async function urunAra(kod) {
@@ -885,6 +914,7 @@ function ulkeCiz() {
   const link = (url) => url ? ` <a href="${kacis(url)}" target="_blank" rel="noopener">${kacis(t("kaynak"))}</a>` : "";
   const secim = Object.entries(ULKELER).map(([k, x]) =>
     `<option value="${k}" ${k === durum.ulke ? "selected" : ""}>${x.bayrak} ${kacis(ml(x.ad))}</option>`).join("");
+  const sehirVar = Object.keys(SEHIRLER[durum.ulke] || {}).length > 0;
   const kutular = Object.keys(MALZEMELER).map(k => {
     const renk = u.renkler ? u.renkler[k] : null;
     const kb = kutuBilgisi(k);
@@ -896,6 +926,7 @@ function ulkeCiz() {
   $("ulke").innerHTML = `
     <div class="kart">
       <label class="etiketli" style="margin-top:0">${kacis(t("ulkeBaslik"))}<select id="ulkeSecimRehber">${secim}</select></label>
+      ${sehirVar ? `<label class="etiketli">${kacis(t("sehirSec"))}<select id="sehirSecimRehber">${sehirSecenekleri(durum.sehir)}</select></label>` : ""}
     </div>
     <div class="kart">
       <h2>${u.bayrak} ${kacis(ml(u.ad))}</h2>
@@ -912,9 +943,11 @@ function ulkeCiz() {
   $("ulkeSecimRehber").addEventListener("change", (e) => {
     durum.ulke = e.target.value; depo.yaz("ulke", durum.ulke);
     $("ulkeSecimTara").value = durum.ulke;
+    durum.sehir = ""; depo.yaz("sehir", ""); sehirSecenekleriniDoldur();
     urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
     ulkeCiz();
   });
+  if ($("sehirSecimRehber")) $("sehirSecimRehber").addEventListener("change", (e) => sehirDegisti(e.target.value));
 }
 
 // =====================================================================

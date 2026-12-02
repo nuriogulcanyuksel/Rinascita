@@ -356,6 +356,26 @@ const ULKELER = {
 };
 
 // ---------------------------------------------------------------------
+// 2b) ŞEHİR KURALLARI (ülke kuralının üstüne yazar)
+// Her kural: { tr, en, it, source } — "source" (resmî kaynak linki) ZORUNLU.
+// Kaynağı olmayan kural uygulamada KULLANILMAZ, ülke geneli bilgisi gösterilir.
+// null = henüz doğrulanmadı.
+// ---------------------------------------------------------------------
+const SEHIRLER = {
+  IT: {
+    milano: {
+      ad: { tr: "Milano", en: "Milan", it: "Milano" },
+      kurallar: {
+        plastik: null,   // DOĞRULANACAK: Milano'da plastik nereye atılır? (resmî kaynak: belediye / AMSA)
+        cam: null,       // DOĞRULANACAK
+        metal: null,     // DOĞRULANACAK
+        karton: null     // DOĞRULANACAK
+      }
+    }
+  }
+};
+
+// ---------------------------------------------------------------------
 // 3) BİLGİ KARTLARI
 // Orman canlısı teşekkür ederken bunlardan birini getirir.
 // "malzeme" = hangi malzemeyi attığında gelebileceği (null = her zaman)
@@ -514,6 +534,9 @@ const METINLER = {
     eksikAgirlik: (b) => `${b} → ağırlık bilinmiyor`, eksikKatsayi: (b) => `${b} → karbon katsayısı yok`,
     bilesenYok: "Bu üründe ambalaj bileşeni bilgisi yok. Malzemeyi aşağıdan seç.",
     ambalajGenel: "Ambalaj", adetBirim: (n) => `${n} adet`, kayitDisi: "kayıtlı değil",
+    sehirSec: "Şehir", sehirYok: "Şehir seçilmedi (ülke geneli)",
+    sehirKuralYok: (s) => `${s} için bu kural henüz doğrulanmadı; ülke geneli bilgi gösteriliyor.`,
+    sehirKurali: (s) => `${s} kuralı`,
     menu: "Menü", metaAciklama: "Rinascita: atıklarına yeni bir hayat ver. Ürününü tara, ambalajının karbon etkisini ve nereye atılacağını öğren.",
     plastikTur: "PET şişe", plastikDiger: "Diğer plastik", aluKutu: "Alüminyum kutu", celikKutu: "Çelik (teneke) kutu",
     elleNot: "Kamera barkodu okuyamazsa buraya yazabilirsin; puanda fark yok.",
@@ -610,6 +633,9 @@ const METINLER = {
     eksikAgirlik: (b) => `${b} → weight unknown`, eksikKatsayi: (b) => `${b} → no carbon factor`,
     bilesenYok: "This product has no packaging component data. Pick the material below.",
     ambalajGenel: "Packaging", adetBirim: (n) => `${n} pcs`, kayitDisi: "not recorded",
+    sehirSec: "City", sehirYok: "No city selected (national rules)",
+    sehirKuralYok: (s) => `This rule for ${s} is not verified yet; national information is shown.`,
+    sehirKurali: (s) => `${s} rule`,
     menu: "Menu", metaAciklama: "Rinascita: give your waste a new life. Scan a product to see its packaging's carbon impact and which bin it goes in.",
     plastikTur: "PET bottle", plastikDiger: "Other plastic", aluKutu: "Aluminium can", celikKutu: "Steel (tin) can",
     elleNot: "If the camera can't read the barcode, type it here; it earns the same points.",
@@ -706,6 +732,9 @@ const METINLER = {
     eksikAgirlik: (b) => `${b} → peso sconosciuto`, eksikKatsayi: (b) => `${b} → nessun fattore di carbonio`,
     bilesenYok: "Questo prodotto non ha dati sui componenti dell'imballaggio. Scegli il materiale qui sotto.",
     ambalajGenel: "Imballaggio", adetBirim: (n) => `${n} pz`, kayitDisi: "non registrato",
+    sehirSec: "Città", sehirYok: "Nessuna città (regole nazionali)",
+    sehirKuralYok: (s) => `Questa regola per ${s} non è ancora verificata; sono mostrate le informazioni nazionali.`,
+    sehirKurali: (s) => `Regola di ${s}`,
     menu: "Menu", metaAciklama: "Rinascita: dai nuova vita ai tuoi rifiuti. Scansiona un prodotto per vedere l'impatto di carbonio dell'imballaggio e dove buttarlo.",
     plastikTur: "Bottiglia PET", plastikDiger: "Altra plastica", aluKutu: "Lattina in alluminio", celikKutu: "Barattolo in acciaio",
     elleNot: "Se la fotocamera non legge il codice, scrivilo qui; i punti sono gli stessi.",
