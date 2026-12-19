@@ -1,9 +1,15 @@
 <!DOCTYPE html>
+<!--
+  Rinascita · Copyright (c) 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır / All rights reserved.
+  İzinsiz kopyalanamaz, kullanılamaz, dağıtılamaz. Ayrıntılar: LICENSE
+-->
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rinascita</title>
+<meta name="author" content="Nuri Oğulcan Yüksel">
+<meta name="copyright" content="© 2026 Nuri Oğulcan Yüksel. All rights reserved.">
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="Rinascita: atıklarına yeni bir hayat ver. Ürününü tara, ambalajının karbon etkisini ve nereye atılacağını öğren.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,6 +40,10 @@
   <!-- ================= TARA ================= -->
   <section id="tara" class="ekran aktif">
     <div class="kart tarayici-kart">
+      <div id="dogrulamaBant" class="dogrulama-bant gizli" role="status">
+        <span id="dogrulamaBantMetin"></span>
+        <button id="dogrulamaIptal" class="metin" type="button" data-i18n="iptal"></button>
+      </div>
       <div class="vizor" id="vizor">
         <video id="video" playsinline muted></video>
         <div class="vizor-bos" id="vizorBos">
@@ -60,6 +70,14 @@
         <p class="not" data-i18n="elleNot"></p>
       </details>
 
+      <details class="elle" id="sembolDetay">
+        <summary data-i18n="sembolBaslik"></summary>
+        <p class="not" data-i18n="sembolNot"></p>
+        <div class="sembol-izgara" id="sembolIzgara"></div>
+        <p class="not" data-i18n="sembolDiger"></p>
+        <p class="not" id="sembolKaynak"></p>
+      </details>
+
       <label class="etiketli"><span data-i18n="ulkeSec"></span>
         <select id="ulkeSecimTara"></select>
       </label>
@@ -72,6 +90,8 @@
     <div id="elleSecim" class="kart gizli">
       <h3 data-i18n="malzemeSec"></h3>
       <div class="izgara2" id="malzemeButonlari"></div>
+      <p class="not" style="margin:14px 0 6px" data-i18n="sembolVeya"></p>
+      <div class="sembol-izgara" id="sembolIzgara2"></div>
     </div>
     <div id="malzemeBilgi" class="kart gizli"></div>
     <div id="karsilastirKart" class="kart gizli"></div>

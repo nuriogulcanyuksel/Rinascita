@@ -11,7 +11,7 @@
 - `style.css` – görünüm
 - `app.js` – uygulama mantığı (tarama, cüzdan, rozetler, orman canlıları, bilgi kartları, ülke rehberi, harita)
 - `data.js` – tüm veriler ve metinler (karbon değerleri, ülkeler, bilgi kartları, canlılar, rozetler, TR/EN/IT çeviriler). Her bilginin kaynağı yanında yazılı.
-- `manifest.webmanifest`, `sw.js`, `icons/` – telefona yüklenebilir uygulama (PWA) dosyaları
+- `manifest.webmanifest`, `sw.js`, ikon dosyaları – telefona yüklenebilir uygulama (PWA) dosyaları
 
 ## Çalıştırma
 - Bilgisayarda: klasörü VS Code'da aç, `index.html` → sağ tık → Open with Live Server.
@@ -25,3 +25,8 @@ Kodu değiştirince `sw.js` içindeki `SURUM` değerini artır (ör. `rinascita-
 - Ürünler: Open Food Facts
 - Harita: OpenStreetMap / Overpass API
 - Ülke bilgileri: `data.js` içinde her maddenin yanındaki linkler (Aralık 2026 itibarıyla)
+
+## Telif / Copyright
+© 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır. Bu depo herkese açıktır ama **açık kaynak değildir**: kod, tasarım, metinler ve ikonlar izinsiz kopyalanamaz, değiştirilemez, başka bir projede veya ödevde kullanılamaz. Ayrıntılar için [LICENSE](LICENSE) dosyasına bak.
+
+© 2026 Nuri Oğulcan Yüksel. All rights reserved. This repository is public but **not open source**. See [LICENSE](LICENSE).

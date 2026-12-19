@@ -1,7 +1,11 @@
+// =====================================================================
+// Copyright (c) 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır / All rights reserved.
+// İzinsiz kopyalanamaz, kullanılamaz, dağıtılamaz. Ayrıntılar: LICENSE
+// =====================================================================
 // Rinascita service worker: uygulama dosyalarını önbelleğe alır, böylece
 // uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
 // Kodu güncellediğinde SURUM değerini artır (ör. rinascita-v4), yoksa eski dosyalar kalır.
-const SURUM = "rinascita-v7";
+const SURUM = "rinascita-v9";
 const UYGULAMA_DOSYALARI = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"

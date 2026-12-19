@@ -1,4 +1,8 @@
 // =====================================================================
+// Copyright (c) 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır / All rights reserved.
+// İzinsiz kopyalanamaz, kullanılamaz, dağıtılamaz. Ayrıntılar: LICENSE
+// =====================================================================
+// =====================================================================
 // Rinascita – UYGULAMA MANTIĞI
 // Veriler data.js'te. Kullanıcı verisi (kayıtlar, rozetler, ayarlar)
 // sadece bu cihazdaki tarayıcıda (localStorage) saklanır.
@@ -40,6 +44,8 @@ let sonBilesenler = [];                     // ürünün ambalaj bileşenleri
 let tahminSecim = {};                       // bileşen sırası → seçilen tahmini tip
 let sonUrun = null;
 let aktifEkran = "tara";
+let dogrulama = null;                       // {hedef: çantadaki kalem, iade} — Bower tarzı doğrulama
+let altVeri = null;                         // alternatif arama sonucu
 
 // ---------------- Yardımcılar ----------------
 function t(anahtar, ...args) {
@@ -89,6 +95,8 @@ function dilUygula() {
   if (sonBilesenler.length) urunKartiGoster(false);
   if (!$("elleSecim").classList.contains("gizli")) elleSecimiGoster();
   karsilastirCiz();
+  sembolleriCiz();
+  bantGuncelle();
   if (aktifEkran !== "tara") ekranCiz(aktifEkran);
 }
 $("dilSecim").addEventListener("change", (e) => { durum.dil = e.target.value; depo.yaz("dil", durum.dil); dilUygula(); });
@@ -132,6 +140,7 @@ function ekranAc(ad) {
   document.querySelectorAll(".ekran").forEach(s => s.classList.toggle("aktif", s.id === ad));
   document.querySelectorAll(".alt-menu button").forEach(b => b.classList.toggle("aktif", b.dataset.ekran === ad));
   if (ad !== "tara" && akis) kamerayiKapat();
+  bantGuncelle();
   ekranCiz(ad);
   window.scrollTo(0, 0);
 }
@@ -163,64 +172,115 @@ async function dedektorHazirla() {
     } catch (e) { /* yedeğe geç */ }
   }
   okumaDurum(t("okuyucuYukleniyor"));
-  if (!window.BarcodeDetectionAPI) await scriptYukle(OKUYUCU_URL);
+  if (!window.BarcodeDetectionAPI) await Promise.race([scriptYukle(OKUYUCU_URL),
+    new Promise((_, hata) => setTimeout(() => hata(new Error("zaman aşımı")), 20000))]);
   dedektor = new window.BarcodeDetectionAPI.BarcodeDetector({ formats: FORMATLAR });
   return dedektor;
 }
 
 // ---------- Kamera ----------
-let akis = null, dongu = null, mesgul = false;
+// Bilgisayarda (Windows/Linux Chrome, Firefox) yerleşik okuyucu yok: ZXing yedeği kullanılır.
+// Hızlı ve güvenilir okuma için kare küçültülerek işlenir; her turda farklı bir kesit
+// (orta şerit, tam kare, 90° döndürülmüş) denenir ki dikey tutulan barkod da okunsun.
+let akis = null, dongu = null, mesgul = false, kareSayac = 0, ipucuZaman = null;
 const tuval = document.createElement("canvas");
 const tuvalCtx = tuval.getContext("2d", { willReadFrequently: true });
+const ISLEM_GENISLIK = 960;                      // işlenecek en büyük kenar (piksel)
 
 $("kameraBtn").addEventListener("click", () => akis ? kamerayiKapat() : kameraBaslat());
 
-async function kameraBaslat() {
-  try { await dedektorHazirla(); } catch (e) { okumaDurum(t("okuyucuHata"), "hata"); return; }
-  if (!navigator.mediaDevices?.getUserMedia) { okumaDurum(t("kameraHata"), "hata"); return; }
-  const secili = $("kameraSecim").value;
-  const video = { width: { ideal: 1920 }, height: { ideal: 1080 },
-    ...(secili ? { deviceId: { exact: secili } } : { facingMode: { ideal: "environment" } }) };
-  try { akis = await navigator.mediaDevices.getUserMedia({ audio: false, video }); }
-  catch (e) { akis = null; okumaDurum(t("kameraHata"), "hata"); return; }
+function kameraHataMetni(e) {
+  const ad = e && e.name;
+  if (ad === "NotAllowedError" || ad === "SecurityError") return t("kameraIzinYok");
+  if (ad === "NotFoundError" || ad === "OverconstrainedError") return t("kameraBulunamadi");
+  if (ad === "NotReadableError" || ad === "AbortError") return t("kameraMesgul");
+  return t("kameraHata");
+}
+async function akisAl(secili) {
+  const temel = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  const denemeler = secili
+    ? [{ ...temel, deviceId: { exact: secili } }, { ...temel, facingMode: { ideal: "environment" } }]
+    : [{ ...temel, facingMode: { ideal: "environment" } }, true];   // son çare: herhangi bir kamera
+  let sonHata;
+  for (const video of denemeler) {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: false, video }); }
+    catch (e) { sonHata = e; if (e.name === "NotAllowedError" || e.name === "SecurityError") break; }
+  }
+  throw sonHata;
+}
 
+async function kameraBaslat() {
+  if (!window.isSecureContext) { okumaDurum(t("kameraGuvenli"), "hata"); return; }
+  if (!navigator.mediaDevices?.getUserMedia) { okumaDurum(t("kameraHata"), "hata"); return; }
+  $("kameraBtn").disabled = true;
+  try {
+    // Okuyucuyu ve kamerayı aynı anda hazırla (yedek kütüphanenin inmesi beklenirken izin istenir)
+    const [, a] = await Promise.all([
+      dedektorHazirla().catch(e => { throw Object.assign(e, { okuyucu: true }); }),
+      akisAl($("kameraSecim").value)
+    ]);
+    akis = a;
+  } catch (e) {
+    akis = null; $("kameraBtn").disabled = false;
+    okumaDurum(e && e.okuyucu ? t("okuyucuHata") : kameraHataMetni(e), "hata");
+    return;
+  }
+  $("kameraBtn").disabled = false;
   const v = $("video");
   v.srcObject = akis;
+  const iz = akis.getVideoTracks()[0];
+  const ayar = iz.getSettings ? iz.getSettings() : {};
+  // Ön kamerada (bilgisayar kamerası) görüntüyü ayna gibi göster: hizalamak kolaylaşır
+  v.classList.toggle("ayna", ayar.facingMode === "user" || (!ayar.facingMode && !/Android|iPhone|iPad/i.test(navigator.userAgent)));
   try { await v.play(); } catch (e) {}
   gizle("vizorBos"); goster("cerceve");
   $("kameraBtn").textContent = t("kameraKapat");
   okumaDurum(t("hizala"));
 
-  const iz = akis.getVideoTracks()[0];
   try { await iz.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
   const yetenek = iz.getCapabilities ? iz.getCapabilities() : {};
   if (yetenek.torch) goster("fenerBtn");
-  kameralariListele(iz.getSettings?.().deviceId);
-  dongu = setInterval(kareTara, 160);
+  kameralariListele(ayar.deviceId);
+  kareSayac = 0;
+  clearTimeout(ipucuZaman);
+  ipucuZaman = setTimeout(() => { if (akis) okumaDurum(t("kameraIpucu")); }, 9000);
+  dongu = setInterval(kareTara, 120);
 }
 
+// Videonun bir bölgesini küçülterek (ve istenirse döndürerek) tuvale çiz
+function kareCiz(v, kx, ky, kw, kh, don) {
+  const olcek = Math.min(1, ISLEM_GENISLIK / Math.max(kw, kh));
+  const w = Math.round(kw * olcek), h = Math.round(kh * olcek);
+  if (don) {
+    tuval.width = h; tuval.height = w;
+    tuvalCtx.save(); tuvalCtx.translate(h, 0); tuvalCtx.rotate(Math.PI / 2);
+    tuvalCtx.drawImage(v, kx, ky, kw, kh, 0, 0, w, h); tuvalCtx.restore();
+  } else {
+    tuval.width = w; tuval.height = h;
+    tuvalCtx.drawImage(v, kx, ky, kw, kh, 0, 0, w, h);
+  }
+}
 async function kareTara() {
   const v = $("video");
-  if (mesgul || !akis || !v.videoWidth) return;
+  if (mesgul || !akis || !v.videoWidth || v.readyState < 2) return;
   mesgul = true;
   try {
-    // Görüntünün ortasındaki şeridi oku: daha hızlı ve daha az yanlış okuma
-    const w = v.videoWidth, h = v.videoHeight;
-    const cw = Math.round(w * 0.9), ch = Math.round(h * 0.6);
-    tuval.width = cw; tuval.height = ch;
-    tuvalCtx.drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch);
+    const w = v.videoWidth, h = v.videoHeight, tur = kareSayac++ % 3;
+    if (tur === 0) kareCiz(v, w * 0.05, h * 0.2, w * 0.9, h * 0.6, false);   // çerçevedeki orta şerit
+    else if (tur === 1) kareCiz(v, 0, 0, w, h, false);                        // tam kare
+    else kareCiz(v, w * 0.2, 0, w * 0.6, h, true);                            // dikey tutulan barkod
     const sonuc = await dedektor.detect(tuval);
-    if (sonuc.length && akis) {
-      const kod = sonuc[0].rawValue;
+    const bulunan = sonuc.find(x => /^\d{8}$|^\d{12,13}$/.test(x.rawValue));
+    if (bulunan && akis) {
       kamerayiKapat();
-      barkodBulundu(kod, "kamera");
+      barkodBulundu(bulunan.rawValue, "kamera");
     }
   } catch (e) { /* bir sonraki karede tekrar dene */ }
   finally { mesgul = false; }
 }
 
 function kamerayiKapat() {
-  clearInterval(dongu); dongu = null;
+  clearInterval(dongu); dongu = null; clearTimeout(ipucuZaman);
   if (akis) akis.getTracks().forEach(tr => tr.stop());
   akis = null;
   $("video").srcObject = null;
@@ -293,6 +353,7 @@ $("araBtn").addEventListener("click", () => {
 $("barkodInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("araBtn").click(); });
 
 function barkodBulundu(kod, kaynak) {
+  if (dogrulama && aktifEkran === "tara") { dogrulamaKontrol(kod, "tara"); return; }
   sonBarkod = kod;
   $("barkodInput").value = kod;
   okumaDurum(`${t("okundu")} ${kod}`, "basarili");
@@ -425,10 +486,10 @@ function kutuBilgisi(kat, ulkeKodu = durum.ulke, sehirId = durum.sehir) {
 
 async function urunAra(kod) {
   gizle("elleSecim"); gizle("malzemeBilgi"); gizle("haritaKart");
-  secilenMalzemeler = []; sonBilesenler = []; tahminSecim = {}; sonUrun = null;
+  secilenMalzemeler = []; sonBilesenler = []; tahminSecim = {}; sonUrun = null; altVeri = null;
   goster("sonuc");
   $("sonuc").innerHTML = `<p class="durum">${kacis(t("aranıyor"))} ${kacis(kod)}</p>`;
-  const alanlar = "product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,packaging_tags,packaging,image_front_small_url,ecoscore_grade,environmental_score_grade";
+  const alanlar = "product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,packaging_tags,packaging,image_front_small_url,ecoscore_grade,environmental_score_grade,categories_hierarchy,product_quantity,product_quantity_unit,quantity";
   try {
     const yanit = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kod)}.json?fields=${alanlar}`);
     const veri = await yanit.json();
@@ -494,6 +555,109 @@ function elleSecimiGoster() {
   }));
 }
 
+// ---------- Ambalajdaki geri dönüşüm sembolünden seçim ----------
+function sembolSvg(kod) {
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4.5 36.5 33.5h-33z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M10.6 17.2l1.6 4.6 3.6-3.1M27.8 21.8l1.6-4.6-4.8.9M21.6 33.5l-3.6 3.1v-6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="20" y="28" text-anchor="middle" font-size="${kod > 9 ? 10.5 : 12}" font-weight="700" fill="currentColor" font-family="system-ui,sans-serif">${kod}</text></svg>`;
+}
+function sembolleriCiz() {
+  const html = SEMBOLLER.map(x => `<button class="sembol-btn" type="button" data-t="${x.tur}" aria-label="${x.kod} ${x.kisa} – ${kacis(ml(MALZEME_TURLERI[x.tur].ad))}">
+    ${sembolSvg(x.kod)}<b>${x.kisa}</b><small>${kacis(ml(MALZEME_TURLERI[x.tur].ad))}</small></button>`).join("");
+  ["sembolIzgara", "sembolIzgara2"].forEach(id => {
+    $(id).innerHTML = html;
+    $(id).querySelectorAll("button").forEach(b => b.addEventListener("click", () => sembolSec(b.dataset.t)));
+  });
+  $("sembolKaynak").innerHTML = `${kacis(t("sembolKaynak"))} · <a href="${SEMBOL_KAYNAK.url}" target="_blank" rel="noopener">${kacis(SEMBOL_KAYNAK.ad)}</a>`;
+}
+function sembolSec(tur) {
+  // Bulunamayan bir barkod okutulduysa o barkod korunur; yoksa ürün bilgisi temizlenir
+  if (!(sonUrun && sonUrun.bulunamadi)) { sonUrun = null; sonUrunAdi = ""; sonBarkod = null; altVeri = null; gizle("sonuc"); }
+  sonBilesenler = [{ sekil: null, tur, g: null, adet: 1 }]; tahminSecim = {};
+  $("sembolDetay").open = false;
+  urunKartiGoster(true);
+}
+
+// ---------- Türkiye DOA ----------
+function doaHtml() {
+  if (durum.ulke !== "TR") return null;
+  const b = sonBilesenler.find(x => DOA.turler.includes(x.tur) && DOA.sekiller.includes(x.sekil));
+  if (!b) return "";
+  const m = sonUrun && sonUrun.p ? miktarBul(sonUrun.p) : null;
+  const disinda = m && m.u === "ml" && (m.q < DOA.enAzMl || m.q > DOA.enFazlaMl);
+  return `<div class="doa-kutu"><b>${kacis(t("doaBaslik"))}</b>${kacis(t("doaMetin"))}
+    ${disinda ? `<p class="not" style="margin:6px 0 0">${kacis(t("doaHacimDisi"))}</p>` : ""}
+    <p class="not" style="margin:6px 0">${kacis(t("doaLogoYok", kutuBilgisi(katOf(b)).metin))}</p>
+    <a href="${DOA.nereye}" target="_blank" rel="noopener">${kacis(t("doaNereye"))}</a>
+    <a href="${DOA.yardim}" target="_blank" rel="noopener">${kacis(t("doaYardim"))}</a></div>`;
+}
+
+// ---------- Alternatifler (Open Food Facts, aynı kategori) ----------
+// Ürün miktarı: g ya da ml olarak (kg → g, l/cl → ml)
+function miktarBul(x) {
+  const q = Number(x.product_quantity), u = String(x.product_quantity_unit || "").toLowerCase();
+  if (q > 0 && (u === "g" || u === "ml")) return { q, u };
+  const m = String(x.quantity || "").toLowerCase().replace(",", ".").match(/(\d+(?:\.\d+)?)\s*(kg|g|gr|ml|cl|l|lt)\b/);
+  if (!m) return null;
+  const n = parseFloat(m[1]), c = { kg: [1000, "g"], g: [1, "g"], gr: [1, "g"], ml: [1, "ml"], cl: [10, "ml"], l: [1000, "ml"], lt: [1000, "ml"] }[m[2]];
+  return n > 0 ? { q: n * c[0], u: c[1] } : null;
+}
+const urunAdiOf = (x) => x["product_name_" + durum.dil] || x.product_name_tr || x.product_name || x.code;
+const bilesenMetni = (bl) => bl.map(b => `${sekilAdi(b)}: ${turAdi(b)}`).join(" · ");
+
+async function alternatifBul() {
+  const p = sonUrun.p, kod = sonUrun.kod;
+  const kat = p.categories_hierarchy || [];
+  if (!kat.length) { altVeri = { kod, hata: t("altKategoriYok") }; altCiz(); return; }
+  altVeri = { kod, yukleniyor: true }; altCiz();
+  const alanlar = "code,product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,packaging_tags,packaging,product_quantity,product_quantity_unit,quantity";
+  try {
+    const y = await fetch(`https://world.openfoodfacts.org/api/v2/search?categories_tags=${encodeURIComponent(kat[kat.length - 1])}&fields=${alanlar}&page_size=60&sort_by=unique_scans_n`);
+    if (!y.ok) throw new Error("HTTP " + y.status);
+    const urunler = ((await y.json()).products || []).filter(x => x.code && x.code !== kod);
+    if (!sonUrun || sonUrun.kod !== kod) return;          // bu arada başka ürün açıldı
+    const liste = urunler.map(x => {
+      const bl = bilesenleriCikar(x), oz = karbonOzeti(bl), m = miktarBul(x);
+      return { kod: x.code, ad: urunAdiOf(x), marka: x.brands || "", bl, oz, m, yuz: oz.tamam && m ? oz.uretim / m.q * 100 : null };
+    });
+    altVeri = { kod, incelenen: urunler.length, liste };
+  } catch (e) {
+    if (sonUrun && sonUrun.kod === kod) altVeri = { kod, hata: t("altHata") };
+  }
+  altCiz();
+}
+function altCiz() {
+  const kutu = $("altSonuc");
+  if (!kutu || !altVeri || !sonUrun || altVeri.kod !== sonUrun.kod) { if (kutu) kutu.innerHTML = ""; return; }
+  if (altVeri.yukleniyor) { kutu.innerHTML = `<p class="durum">${kacis(t("altAraniyor"))}</p>`; return; }
+  if (altVeri.hata) { kutu.innerHTML = `<p class="durum hata">${kacis(altVeri.hata)}</p>`; return; }
+  const buBl = etkinBilesenler(), buOz = karbonOzeti(buBl), buM = miktarBul(sonUrun.p);
+  const buYuz = buOz.tamam && buM ? buOz.uretim / buM.q * 100 : null;
+  const tamamlar = altVeri.liste.filter(x => x.yuz != null && (!buM || x.m.u === buM.u)).sort((a, b) => a.yuz - b.yuz);
+  const gosterilen = (buYuz != null ? tamamlar.filter(x => x.yuz < buYuz) : tamamlar).slice(0, 5);
+  const birim = buM ? buM.u : (gosterilen[0] && gosterilen[0].m.u) || "g";
+  const satir = (x) => `<li><div><b>${kacis(x.ad)}</b><small>${kacis(x.marka)}${x.marka ? " · " : ""}${kacis(bilesenMetni(x.bl))}</small></div>
+      <div class="alt-sayi">${co2Format(x.yuz)}</div>
+      <div class="alt-butonlar"><button class="ikincil" type="button" data-ac="${kacis(x.kod)}">${kacis(t("altAc"))}</button>
+      <button class="ikincil" type="button" data-kars="${kacis(x.kod)}">${kacis(t("karsilastirmayaEkle"))}</button></div></li>`;
+  kutu.innerHTML = `<h3>${kacis(t("altListeBaslik"))}</h3>
+    <p class="not">${kacis(t("altOzet", altVeri.incelenen, altVeri.liste.filter(x => x.oz.tamam).length))} ${kacis(t("altBirim", birim))}.</p>
+    ${buYuz == null ? `<p class="uyari">${kacis(t("altKarsilastirilamaz"))}</p>` : ""}
+    <ul class="alt-liste">
+      ${buYuz != null ? `<li class="bu-urun"><div><b>${kacis(t("altBuUrun"))}</b><small>${kacis(bilesenMetni(buBl))}${buBl.some(b => b.tahmini) ? ` (${kacis(t("tahmini"))})` : ""}</small></div><div class="alt-sayi">${co2Format(buYuz)}</div></li>` : ""}
+      ${gosterilen.map(satir).join("")}
+    </ul>
+    ${!gosterilen.length ? `<p class="not">${kacis(t("altYok", altVeri.incelenen))}</p>` : ""}
+    <p class="not">${kacis(t("altNot"))}</p>`;
+  kutu.querySelectorAll("[data-ac]").forEach(b => b.addEventListener("click", () => {
+    ekranAc("tara"); sonBarkod = b.dataset.ac; $("barkodInput").value = b.dataset.ac; urunAra(b.dataset.ac);
+  }));
+  kutu.querySelectorAll("[data-kars]").forEach(b => b.addEventListener("click", () => {
+    const x = altVeri.liste.find(a => a.kod === b.dataset.kars);
+    if (x) karsilastirmayaEkle({ ad: x.ad, b: x.kod, bl: x.bl.map(c => ({ ...c, tahmini: false })) });
+  }));
+}
+
 // =====================================================================
 // ÜRÜN KARTI: bileşen bileşen karbon, bilgi, adet → çanta / karşılaştır
 // (Tarama tek başına hiçbir şey kaydetmez.)
@@ -548,12 +712,13 @@ function urunKartiGoster(kaydir) {
     </tbody></table>` : "";
   // Depozito yalnızca içecek ambalajı (şişe/kutu) için
   const depozito = sonBilesenler.some(b => ulke.depozitoMalzeme.includes(katOf(b)) && [null, "bottle", "can"].includes(b.sekil));
+  const doa = doaHtml();                     // Türkiye'de genel depozito mesajı yerine DOA kutusu
 
   $("malzemeBilgi").innerHTML = `
     <h3 style="margin-top:0">${kacis(t("karbon"))}</h3>
     ${bilesenHtml}
     ${ozetHtml}
-    ${depozito ? `<div class="basari">${kacis(t("depozitoUygun"))}</div>` : ""}
+    ${doa != null ? doa : (depozito ? `<div class="basari">${kacis(t("depozitoUygun"))}</div>` : "")}
     <hr>${bilgiHtml}${tablo}
     <div class="adet-satir"><span>${kacis(t("adet"))}</span>
       <div class="adet"><button type="button" id="adetEksi" aria-label="−">−</button><output id="adetDeger">${urunAdet}</output><button type="button" id="adetArti" aria-label="+">+</button></div>
@@ -564,8 +729,10 @@ function urunKartiGoster(kaydir) {
     </div>
     <p class="not">${kacis(t("taramaNot"))}</p>
     <p class="not">${kacis(t("veriKaynak"))} <a href="${KARBON_KAYNAK.url}" target="_blank" rel="noopener">${kacis(KARBON_KAYNAK.ad)}</a>. ${kacis(t("karbonNot"))}</p>
-    <button id="haritaBtn" class="ikincil" type="button">${kacis(t("haritaBtn"))}</button>`;
+    <button id="haritaBtn" class="ikincil" type="button">${kacis(t("haritaBtn"))}</button>
+    ${sonUrun && sonUrun.p ? `<button id="altBtn" class="ikincil" type="button" style="margin-top:8px">${kacis(t("altBtn"))}</button><div id="altSonuc"></div>` : ""}`;
   goster("malzemeBilgi");
+  if ($("altBtn")) { $("altBtn").addEventListener("click", alternatifBul); altCiz(); }
 
   sonBilesenler.forEach((_, i) => document.querySelectorAll(`input[name="tip${i}"]`).forEach(r =>
     r.addEventListener("change", () => { tahminSecim[i] = r.value || undefined; urunKartiGoster(false); })));
@@ -675,7 +842,65 @@ function cantaCiz() {
     }));
   });
   if ($("bosaltBtn")) $("bosaltBtn").addEventListener("click", cantayiBosalt);
+  if (dogrulama) {                            // çanta yeniden çizilse de doğrulama sürer
+    if (durum.canta.some(x => x.id === dogrulama.hedef.id)) { $("bosaltBtn").disabled = true; dogrulamaPaneliCiz(); }
+    else dogrulamaBitir();
+  }
 }
+
+// ---------- Tarama doğrulaması (Bower yöntemi) ----------
+// Boşaltırken çantadaki rastgele bir ürünün barkodu kutunun yanında tekrar okutulur.
+function dogrulamaBaslat(iade, oncekiId) {
+  const adaylar = durum.canta.filter(x => x.b);
+  if (!adaylar.length) {
+    $("dogrulamaSecenek").innerHTML = `<div class="dogrulama-kutu"><p style="margin-top:0">${kacis(t("dogrulaBarkodsuz"))}</p>
+      <button id="dgPuansiz" class="ikincil" type="button">${kacis(t("dogrulaPuansiz"))}</button></div>`;
+    $("dgPuansiz").addEventListener("click", () => cantayiKaydet(false, iade));
+    $("bosaltBtn").disabled = false;
+    return;
+  }
+  const secenek = adaylar.length > 1 ? adaylar.filter(x => x.id !== oncekiId) : adaylar;
+  dogrulama = { hedef: rastgele(secenek), iade };
+  dogrulamaPaneliCiz();
+}
+function dogrulamaPaneliCiz() {
+  const birdenFazla = durum.canta.filter(x => x.b).length > 1;
+  $("dogrulamaSecenek").innerHTML = `<div class="dogrulama-kutu">
+      <b>${kacis(t("dogrulaBaslik"))}</b><p>${kacis(t("dogrulaMetin", dogrulama.hedef.ad))}</p>
+      <div class="ikili"><button id="dgOkut" class="birincil" type="button">${kacis(t("dogrulaOkut"))}</button>
+        ${birdenFazla ? `<button id="dgBaska" class="ikincil" type="button">${kacis(t("dogrulaBaska"))}</button>` : ""}</div>
+      <div class="satir"><input id="dgInput" type="text" inputmode="numeric" autocomplete="off" placeholder="${kacis(t("dogrulaBarkodYaz"))}" aria-label="${kacis(t("barkodLbl"))}">
+        <button id="dgKontrol" class="ikincil dar" type="button">${kacis(t("dogrulaKontrol"))}</button></div>
+      <p id="dgDurum" class="durum" role="status"></p>
+      <button id="dgPuansiz" class="metin" type="button">${kacis(t("dogrulaPuansiz"))}</button></div>`;
+  $("dgOkut").addEventListener("click", () => { ekranAc("tara"); kameraBaslat(); });
+  if ($("dgBaska")) $("dgBaska").addEventListener("click", () => dogrulamaBaslat(dogrulama.iade, dogrulama.hedef.id));
+  const kontrol = () => { const k = $("dgInput").value.replace(/\s/g, ""); if (k) dogrulamaKontrol(k, "canta"); };
+  $("dgKontrol").addEventListener("click", kontrol);
+  $("dgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") kontrol(); });
+  $("dgPuansiz").addEventListener("click", () => { const iade = dogrulama.iade; dogrulamaBitir(); cantayiKaydet(false, iade); });
+}
+function dogrulamaKontrol(kod, yer) {
+  if (!dogrulama) return;
+  if (kod === dogrulama.hedef.b) {
+    const iade = dogrulama.iade;
+    dogrulamaBitir();
+    toast(t("dogrulaBasarili"));
+    if (aktifEkran !== "canta") ekranAc("canta");
+    cantayiKaydet(true, iade);
+    return;
+  }
+  const mesaj = t("dogrulaEslesmedi", dogrulama.hedef.ad);
+  if (yer === "tara") okumaDurum(mesaj, "hata");
+  else { $("dgDurum").textContent = mesaj; $("dgDurum").className = "durum hata"; }
+}
+function dogrulamaBitir() { dogrulama = null; bantGuncelle(); }
+function bantGuncelle() {
+  const acik = !!dogrulama && aktifEkran === "tara";
+  $("dogrulamaBant").classList.toggle("gizli", !acik);
+  if (acik) $("dogrulamaBantMetin").textContent = t("dogrulaBant", dogrulama.hedef.ad);
+}
+$("dogrulamaIptal").addEventListener("click", () => { if (akis) kamerayiKapat(); okumaDurum(""); ekranAc("canta"); });
 
 // ---------- Konum doğrulama ----------
 function mesafeM(a, b) {
@@ -707,7 +932,10 @@ async function cantayiBosalt() {
   const dd = (m, tur) => { $("dogrulamaDurum").textContent = m; $("dogrulamaDurum").className = "durum" + (tur ? " " + tur : ""); };
   $("bosaltBtn").disabled = true; $("dogrulamaSecenek").innerHTML = "";
   const iade = !!($("depozitoOnay") && $("depozitoOnay").checked);
-  if (!CANTA_AYAR.konumDogrulama) { cantayiKaydet(true, iade); return; }   // konum kontrolü kapalı
+  if (!CANTA_AYAR.konumDogrulama) {                                          // konum kontrolü kapalı
+    if (CANTA_AYAR.taramaDogrulama) { dogrulamaBaslat(iade); return; }        // Bower yöntemi
+    cantayiKaydet(true, iade); return;
+  }
   const secenekGoster = (konum) => {
     const osm = konum ? `https://www.openstreetmap.org/edit#map=19/${konum[0].toFixed(5)}/${konum[1].toFixed(5)}` : "https://www.openstreetmap.org/";
     $("dogrulamaSecenek").innerHTML = `

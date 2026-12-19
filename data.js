@@ -1,4 +1,8 @@
 // =====================================================================
+// Copyright (c) 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır / All rights reserved.
+// İzinsiz kopyalanamaz, kullanılamaz, dağıtılamaz. Ayrıntılar: LICENSE
+// =====================================================================
+// =====================================================================
 // Rinascita – VERİ DOSYASI
 // Bu dosyadaki her sayı ve bilgi bir kaynağa dayanır. Kaynak linkleri
 // ilgili kaydın yanında yer alır. Yeni bilgi eklerken kaynağını da ekle.
@@ -103,6 +107,7 @@ const MALZEME_TURLERI = {
   ldpe:   { kat: "plastik", veri: null,     ad: { tr: "LDPE plastik", en: "LDPE plastic", it: "Plastica LDPE" } },
   pp:     { kat: "plastik", veri: null,     ad: { tr: "PP plastik", en: "PP plastic", it: "Plastica PP" } },
   ps:     { kat: "plastik", veri: null,     ad: { tr: "PS plastik", en: "PS plastic", it: "Plastica PS" } },
+  pvc:    { kat: "plastik", veri: null,     ad: { tr: "PVC plastik", en: "PVC plastic", it: "Plastica PVC" } },
   plastik:{ kat: "plastik", veri: null,     ad: { tr: "Plastik (türü belirtilmemiş)", en: "Plastic (type not specified)", it: "Plastica (tipo non specificato)" } },
   cam:    { kat: "cam",     veri: "cam",    ad: { tr: "Cam", en: "Glass", it: "Vetro" } },
   alu:    { kat: "metal",   veri: "alu",    ad: { tr: "Alüminyum", en: "Aluminium", it: "Alluminio" } },
@@ -556,6 +561,42 @@ const METINLER = {
     uretimCo2: (x) => `Ambalajı sıfırdan üretmek: ${x} CO₂e`, geriFark: (x) => `Geri dönüştürülürse ${x} CO₂e daha az`,
     taramaNot: "Tarama tek başına hiçbir şey kaydetmez.",
     depozitoVerdim: "Depozito iade makinesine verdim (uygun olanlar)", bosalttim: "Çantayı boşalttım",
+    // Kamera
+    kameraIzinYok: "Kamera izni verilmedi. Adres çubuğundaki kilit/kamera simgesinden izni aç ve tekrar dene.",
+    kameraBulunamadi: "Bu cihazda kamera bulunamadı. “Fotoğraftan oku”yu ya da elle girişi kullan.",
+    kameraMesgul: "Kamera başka bir uygulama tarafından kullanılıyor (ör. Zoom, Teams). Onu kapatıp tekrar dene.",
+    kameraGuvenli: "Kamera yalnızca güvenli (https) bağlantıda çalışır.",
+    kameraIpucu: "Okunmadı mı? Ürünü kameradan 15–25 cm uzakta tut, ışığı artır, barkodu düz tut. Bilgisayar kameraları yakını net göremez.",
+    // Sembol
+    sembolBaslik: "Barkod yok mu? Ambalajdaki geri dönüşüm sembolünden seç",
+    sembolNot: "Üçgen ok içindeki sayıyı ya da altındaki kısaltmayı bul (ör. 1 PET, 41 ALU).",
+    sembolDiger: "3 (PVC) ve 7 (Diğer) kodlu plastikler çoğu yerde geri dönüştürülemiyor; belediyene danış.",
+    sembolKaynak: "Kodlar: AB Komisyonu Kararı 97/129/EC",
+    sembolVeya: "Ya da ambalajdaki sembolden seç:",
+    // DOA
+    doaBaslik: "DOA depozito (Türkiye)",
+    doaMetin: "Bu ambalaj DOA kapsamına girebilir: 0,10–3,01 litrelik tek kullanımlık PET, cam ya da alüminyum içecek ambalajı. Üzerinde DOA logosu varsa ezmeden ve barkodunu bozmadan DOA iade makinesine götür; ambalaj başına 1 TL DOA uygulamasındaki cüzdanına yüklenir.",
+    doaLogoYok: (k) => `DOA logosu yoksa: ${k}.`,
+    doaHacimDisi: "Ürün hacmi 0,10–3,01 L aralığı dışında görünüyor; DOA kapsamına girmeyebilir.",
+    doaNereye: "En yakın DOA iade noktası", doaYardim: "DOA kapsamı (resmî)",
+    // Alternatifler
+    altBtn: "Daha az ambalaj etkili alternatif bul", altAraniyor: "Aynı kategorideki ürünler inceleniyor…",
+    altListeBaslik: "Alternatifler", altHata: "Alternatifler alınamadı (Open Food Facts yoğun olabilir). Biraz sonra tekrar dene.",
+    altKategoriYok: "Bu ürünün kategorisi veritabanında yok; alternatif aranamıyor.",
+    altYok: (n) => `${n} ürün incelendi; ambalaj verisi tam olup bu üründen daha düşük olan bulunamadı.`,
+    altOzet: (n, m) => `${n} ürün incelendi, ${m} tanesinin ambalaj verisi (bileşen + ağırlık + katsayı) tam.`,
+    altBirim: (u) => `100 ${u} ürün başına ambalaj üretim CO₂e`,
+    altBuUrun: "Bu ürün", altKarsilastirilamaz: "Bu ürünün ambalaj verisi ya da miktarı eksik olduğu için doğrudan kıyaslanamıyor; aşağıda verisi tam olanlar en düşükten sıralandı.",
+    altNot: "Yalnızca ambalajın sıfırdan üretimi; ürünün kendisi dahil değil. Veri: Open Food Facts kayıtlı ağırlıkları (tahmin kullanılmadı).",
+    altAc: "Aç",
+    // Doğrulama
+    dogrulaBaslik: "Doğrulama",
+    dogrulaMetin: (ad) => `Geri dönüşüm kutusunun ya da iade makinesinin yanındayken çantandaki şu ürünün barkodunu okut: ${ad}`,
+    dogrulaOkut: "Barkodu okut", dogrulaKontrol: "Kontrol et", dogrulaBaska: "Başka ürün göster",
+    dogrulaPuansiz: "Puansız kaydet", dogrulaEslesmedi: (ad) => `Bu barkod beklenen ürünle (${ad}) eşleşmedi. Tekrar dene.`,
+    dogrulaBasarili: "Doğrulandı!", dogrulaBarkodsuz: "Çantanda barkodlu ürün yok, bu yüzden doğrulama yapılamıyor. Puansız kaydedebilirsin.",
+    dogrulaBant: (ad) => `Doğrulama: “${ad}” ürününün barkodunu okut`, iptal: "İptal",
+    dogrulaBarkodYaz: "ya da barkodu yaz",
     konumKontrol: "Konumun alınıyor…", yakinKontrol: "Yakındaki geri dönüşüm noktaları kontrol ediliyor…",
     dogrulandi: (ad, m) => `Doğrulandı: ${ad}, yaklaşık ${m} m uzakta.`,
     dogrulanamadi: (r) => `${r} m içinde haritaya işlenmiş bir geri dönüşüm noktası veya iade makinesi bulunamadı.`,
@@ -563,7 +604,7 @@ const METINLER = {
     konumIzinYok: "Konum alınamadı. Konum iznini açıp tekrar dene.", yakinHata: "Harita verisine ulaşılamadı. Biraz sonra tekrar dene.",
     tekrarDene: "Tekrar dene", puansizKaydet: "Puansız kaydet", osmEkle: "Bu noktayı haritaya ekle",
     osmNot: "Makine ya da kutu haritada yoksa OpenStreetMap'e ekleyebilirsin; eklenince uygulama onu da tanır.",
-    cantaKural: (r, k) => k ? `Puan, çantayı bir geri dönüşüm noktasının ~${r} m yakınında boşaltınca verilir · ambalaj başına 10 puan.` : `Puan, çantayı boşalttığında verilir · ambalaj başına 10 puan.`,
+    cantaKural: (r, k) => k ? `Puan, çantayı bir geri dönüşüm noktasının ~${r} m yakınında boşaltınca verilir · ambalaj başına 10 puan.` : `Puan, çantayı boşaltırken kutunun yanında çantadaki bir ürünün barkodunu tekrar okuttuğunda verilir (doğrulama) · ambalaj başına 10 puan.`,
     dogrulandiKayit: "puanlı", dogrulanmadiKayit: "puansız",
     dogrulanmadiNot: "Konum doğrulanmadığı için puan yok, ama kaydın tutuldu.",
     kurallarBaslik: "Puan nasıl kazanılır?",
@@ -654,6 +695,37 @@ const METINLER = {
     uretimCo2: (x) => `Making this packaging from scratch: ${x} CO₂e`, geriFark: (x) => `If recycled: ${x} CO₂e less`,
     taramaNot: "Scanning alone doesn't log anything.",
     depozitoVerdim: "I used a deposit return machine (eligible items)", bosalttim: "I emptied my bag",
+    kameraIzinYok: "Camera permission was denied. Allow it from the lock/camera icon in the address bar and try again.",
+    kameraBulunamadi: "No camera found on this device. Use “Scan a photo” or type the code.",
+    kameraMesgul: "The camera is being used by another app (e.g. Zoom, Teams). Close it and try again.",
+    kameraGuvenli: "The camera only works over a secure (https) connection.",
+    kameraIpucu: "Not reading? Hold the product 15–25 cm from the camera, add light, keep the barcode flat. Laptop cameras can't focus up close.",
+    sembolBaslik: "No barcode? Pick the recycling symbol on the packaging",
+    sembolNot: "Find the number inside the arrow triangle or the abbreviation under it (e.g. 1 PET, 41 ALU).",
+    sembolDiger: "Plastics coded 3 (PVC) and 7 (Other) can't be recycled in most places; check with your council.",
+    sembolKaynak: "Codes: European Commission Decision 97/129/EC",
+    sembolVeya: "Or pick the symbol on the packaging:",
+    doaBaslik: "DOA deposit (Türkiye)",
+    doaMetin: "This packaging may be covered by DOA: single-use PET, glass or aluminium drink containers of 0.10–3.01 litres. If it carries the DOA logo, take it uncrushed with a readable barcode to a DOA return machine; 1 TRY per item goes to your DOA app wallet.",
+    doaLogoYok: (k) => `No DOA logo: ${k}.`,
+    doaHacimDisi: "The product size looks outside 0.10–3.01 L, so it may not be covered by DOA.",
+    doaNereye: "Nearest DOA return point", doaYardim: "DOA scope (official)",
+    altBtn: "Find alternatives with lower packaging impact", altAraniyor: "Checking products in the same category…",
+    altListeBaslik: "Alternatives", altHata: "Couldn't load alternatives (Open Food Facts may be busy). Try again shortly.",
+    altKategoriYok: "This product has no category in the database, so alternatives can't be searched.",
+    altYok: (n) => `${n} products checked; none with complete packaging data was lower than this one.`,
+    altOzet: (n, m) => `${n} products checked, ${m} with complete packaging data (components + weight + factor).`,
+    altBirim: (u) => `Packaging production CO₂e per 100 ${u} of product`,
+    altBuUrun: "This product", altKarsilastirilamaz: "This product's packaging data or size is incomplete, so it can't be compared directly; products with complete data are listed lowest first.",
+    altNot: "Packaging production only; the product itself is not included. Data: weights recorded in Open Food Facts (no estimates).",
+    altAc: "Open",
+    dogrulaBaslik: "Verification",
+    dogrulaMetin: (ad) => `When you're at the recycling bin or return machine, scan the barcode of this item from your bag: ${ad}`,
+    dogrulaOkut: "Scan barcode", dogrulaKontrol: "Check", dogrulaBaska: "Show another item",
+    dogrulaPuansiz: "Save without points", dogrulaEslesmedi: (ad) => `This barcode doesn't match the expected item (${ad}). Try again.`,
+    dogrulaBasarili: "Verified!", dogrulaBarkodsuz: "Your bag has no items with a barcode, so it can't be verified. You can save without points.",
+    dogrulaBant: (ad) => `Verification: scan the barcode of “${ad}”`, iptal: "Cancel",
+    dogrulaBarkodYaz: "or type the barcode",
     konumKontrol: "Getting your location…", yakinKontrol: "Checking nearby recycling points…",
     dogrulandi: (ad, m) => `Verified: ${ad}, about ${m} m away.`,
     dogrulanamadi: (r) => `No mapped recycling point or return machine found within ${r} m.`,
@@ -661,7 +733,7 @@ const METINLER = {
     konumIzinYok: "Couldn't get your location. Allow location access and try again.", yakinHata: "Couldn't reach map data. Try again shortly.",
     tekrarDene: "Try again", puansizKaydet: "Log without points", osmEkle: "Add this point to the map",
     osmNot: "If the machine or bin isn't on the map, you can add it to OpenStreetMap; the app will then recognise it.",
-    cantaKural: (r, k) => k ? `Points are given when you empty the bag within ~${r} m of a recycling point · 10 points per item.` : `Points are given when you empty the bag · 10 points per item.`,
+    cantaKural: (r, k) => k ? `Points are given when you empty the bag within ~${r} m of a recycling point · 10 points per item.` : `Points are given when, while emptying the bag at the bin, you re-scan the barcode of one item from it (verification) · 10 points per item.`,
     dogrulandiKayit: "points", dogrulanmadiKayit: "no points",
     dogrulanmadiNot: "No points because the location wasn't verified, but your entry was saved.",
     kurallarBaslik: "How to earn points",
@@ -752,6 +824,37 @@ const METINLER = {
     uretimCo2: (x) => `Produrre questo imballaggio da zero: ${x} CO₂e`, geriFark: (x) => `Se riciclato: ${x} CO₂e in meno`,
     taramaNot: "La scansione da sola non registra nulla.",
     depozitoVerdim: "Ho usato una macchina per il deposito (imballaggi idonei)", bosalttim: "Ho svuotato la borsa",
+    kameraIzinYok: "Permesso della fotocamera negato. Consentilo dall'icona lucchetto/fotocamera nella barra degli indirizzi e riprova.",
+    kameraBulunamadi: "Nessuna fotocamera trovata. Usa “Da una foto” o scrivi il codice.",
+    kameraMesgul: "La fotocamera è usata da un'altra app (es. Zoom, Teams). Chiudila e riprova.",
+    kameraGuvenli: "La fotocamera funziona solo con una connessione sicura (https).",
+    kameraIpucu: "Non legge? Tieni il prodotto a 15–25 cm, aumenta la luce, tieni il codice dritto. Le webcam dei portatili non mettono a fuoco da vicino.",
+    sembolBaslik: "Niente codice a barre? Scegli il simbolo di riciclo sulla confezione",
+    sembolNot: "Cerca il numero nel triangolo di frecce o la sigla sotto (es. 1 PET, 41 ALU).",
+    sembolDiger: "Le plastiche con codice 3 (PVC) e 7 (Altro) non si riciclano quasi ovunque; chiedi al tuo comune.",
+    sembolKaynak: "Codici: Decisione della Commissione europea 97/129/CE",
+    sembolVeya: "Oppure scegli il simbolo sulla confezione:",
+    doaBaslik: "Deposito DOA (Turchia)",
+    doaMetin: "Questo imballaggio può rientrare nel DOA: contenitori per bevande monouso in PET, vetro o alluminio da 0,10 a 3,01 litri. Se ha il logo DOA, portalo non schiacciato e con il codice leggibile a una macchina DOA; 1 lira per pezzo va nel portafoglio dell'app DOA.",
+    doaLogoYok: (k) => `Senza logo DOA: ${k}.`,
+    doaHacimDisi: "Il formato sembra fuori da 0,10–3,01 L, quindi potrebbe non rientrare nel DOA.",
+    doaNereye: "Punto di restituzione DOA più vicino", doaYardim: "Ambito DOA (ufficiale)",
+    altBtn: "Trova alternative con imballaggio a minore impatto", altAraniyor: "Controllo i prodotti della stessa categoria…",
+    altListeBaslik: "Alternative", altHata: "Impossibile caricare le alternative (Open Food Facts potrebbe essere occupato). Riprova tra poco.",
+    altKategoriYok: "Questo prodotto non ha una categoria nel database: impossibile cercare alternative.",
+    altYok: (n) => `${n} prodotti controllati; nessuno con dati completi ha un valore più basso di questo.`,
+    altOzet: (n, m) => `${n} prodotti controllati, ${m} con dati di imballaggio completi (componenti + peso + fattore).`,
+    altBirim: (u) => `CO₂e di produzione dell'imballaggio per 100 ${u} di prodotto`,
+    altBuUrun: "Questo prodotto", altKarsilastirilamaz: "I dati di imballaggio o il formato di questo prodotto sono incompleti, quindi non è confrontabile direttamente; i prodotti con dati completi sono in ordine dal più basso.",
+    altNot: "Solo la produzione dell'imballaggio, prodotto escluso. Dati: pesi registrati in Open Food Facts (nessuna stima).",
+    altAc: "Apri",
+    dogrulaBaslik: "Verifica",
+    dogrulaMetin: (ad) => `Quando sei al contenitore o alla macchina, scansiona il codice di questo prodotto della borsa: ${ad}`,
+    dogrulaOkut: "Scansiona il codice", dogrulaKontrol: "Controlla", dogrulaBaska: "Mostra un altro prodotto",
+    dogrulaPuansiz: "Salva senza punti", dogrulaEslesmedi: (ad) => `Questo codice non corrisponde al prodotto atteso (${ad}). Riprova.`,
+    dogrulaBasarili: "Verificato!", dogrulaBarkodsuz: "Nella borsa non ci sono prodotti con codice a barre, quindi non si può verificare. Puoi salvare senza punti.",
+    dogrulaBant: (ad) => `Verifica: scansiona il codice di “${ad}”`, iptal: "Annulla",
+    dogrulaBarkodYaz: "o scrivi il codice",
     konumKontrol: "Rilevo la posizione…", yakinKontrol: "Controllo i punti di riciclo vicini…",
     dogrulandi: (ad, m) => `Verificato: ${ad}, a circa ${m} m.`,
     dogrulanamadi: (r) => `Nessun punto di riciclo o macchina mappato entro ${r} m.`,
@@ -759,7 +862,7 @@ const METINLER = {
     konumIzinYok: "Posizione non disponibile. Consenti l'accesso alla posizione e riprova.", yakinHata: "Dati della mappa non raggiungibili. Riprova tra poco.",
     tekrarDene: "Riprova", puansizKaydet: "Registra senza punti", osmEkle: "Aggiungi questo punto alla mappa",
     osmNot: "Se la macchina o il contenitore non è sulla mappa, puoi aggiungerlo a OpenStreetMap; poi l'app lo riconoscerà.",
-    cantaKural: (r, k) => k ? `I punti arrivano quando svuoti la borsa entro ~${r} m da un punto di riciclo · 10 punti per imballaggio.` : `I punti arrivano quando svuoti la borsa · 10 punti per imballaggio.`,
+    cantaKural: (r, k) => k ? `I punti arrivano quando svuoti la borsa entro ~${r} m da un punto di riciclo · 10 punti per imballaggio.` : `I punti arrivano quando, svuotando la borsa al contenitore, scansioni di nuovo il codice di un prodotto della borsa (verifica) · 10 punti per imballaggio.`,
     dogrulandiKayit: "con punti", dogrulanmadiKayit: "senza punti",
     dogrulanmadiNot: "Nessun punto perché la posizione non è stata verificata, ma la registrazione è salvata.",
     kurallarBaslik: "Come si guadagnano i punti",
@@ -858,5 +961,43 @@ const CANTA_AYAR = {
   adetPuan: 10,         // ambalaj başına puan
   // Konum doğrulaması: Türkiye'deki iade makineleri henüz haritada (OpenStreetMap)
   // olmadığı için şimdilik kapalı. Açmak için true yap.
-  konumDogrulama: false
+  konumDogrulama: false,
+  // Tarama doğrulaması (Bower yöntemi): boşaltırken çantadaki rastgele bir
+  // ürünün barkodu kutunun yanında tekrar okutulur; eşleşirse puan verilir.
+  taramaDogrulama: true
+};
+
+// ---------------------------------------------------------------------
+// Ambalajdaki geri dönüşüm kodları (barkodu olmayan ürünler için)
+// Kaynak: Avrupa Komisyonu Kararı 97/129/EC (ambalaj malzemeleri tanımlama sistemi)
+// 3 (PVC) ve 7 (Diğer) bilerek listede yok: çoğu yerde ayrı toplanmıyor.
+// ---------------------------------------------------------------------
+const SEMBOL_KAYNAK = { ad: "EUR-Lex: 97/129/EC", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31997D0129" };
+const SEMBOLLER = [
+  { kod: 1,  kisa: "PET",  tur: "pet" },
+  { kod: 2,  kisa: "HDPE", tur: "hdpe" },
+  { kod: 4,  kisa: "LDPE", tur: "ldpe" },
+  { kod: 5,  kisa: "PP",   tur: "pp" },
+  { kod: 6,  kisa: "PS",   tur: "ps" },
+  { kod: 20, kisa: "PAP",  tur: "karton" },   // oluklu mukavva
+  { kod: 21, kisa: "PAP",  tur: "karton" },   // diğer karton
+  { kod: 22, kisa: "PAP",  tur: "kagit" },    // kâğıt
+  { kod: 40, kisa: "FE",   tur: "celik" },
+  { kod: 41, kisa: "ALU",  tur: "alu" },
+  { kod: 70, kisa: "GL",   tur: "cam" },      // renksiz cam
+  { kod: 71, kisa: "GL",   tur: "cam" },      // yeşil cam
+  { kod: 72, kisa: "GL",   tur: "cam" }       // kahverengi cam
+];
+
+// ---------------------------------------------------------------------
+// Türkiye DOA (Depozitosu Olan Ambalajlar) kapsamı
+// Resmî: "0,10 L ile 3,01 L arasındaki, DYS işaretli, tek kullanımlık boş
+// PET, cam ve alüminyum içecek ambalajları iade edilebilir." (doa.gov.tr yardım merkezi)
+// Ezilmemiş olmalı, barkodu okunmalı (CNN Türk, Temmuz 2026). İade bedeli 1 TL.
+// ---------------------------------------------------------------------
+const DOA = {
+  turler: ["pet", "cam", "alu"], sekiller: [null, "bottle", "can"],
+  enAzMl: 100, enFazlaMl: 3010,
+  yardim: "https://doa.gov.tr/en/help-center",
+  nereye: "https://doa.gov.tr/ambalaj-iadesi-nereye-yapilir"
 };
