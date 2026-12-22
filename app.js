@@ -671,6 +671,7 @@ function kesinBilesenler(x) {
 function ambalajOlcusu(bl, m) {
   if (!bl || !m || !bl.length || bl.some(b => !b.g)) return { co2: null, agirlik: null, ana: null };
   const oz = karbonOzeti(bl), top = bl.reduce((a, b) => a + b.g * b.adet, 0);
+  if (top / m.q > 3) return { co2: null, agirlik: null, ana: null };   // 100 g/ml ürüne 300 g'dan fazla ambalaj: kayıt hatalı say
   const ana = katOf([...bl].sort((a, b) => b.g * b.adet - a.g * a.adet)[0]);     // en ağır parçanın malzemesi
   return { co2: oz.tamam ? oz.uretim / m.q * 100 : null, agirlik: top / m.q * 100, ana };
 }
