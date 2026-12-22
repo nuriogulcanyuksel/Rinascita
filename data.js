@@ -371,11 +371,13 @@ const SEHIRLER = {
     milano: {
       ad: { tr: "Milano", en: "Milan", it: "Milano" },
       kurallar: {
-        plastik: null,   // DOĞRULANACAK: Milano'da plastik nereye atılır? (resmî kaynak: belediye / AMSA)
-        cam: null,       // DOĞRULANACAK
-        metal: null,     // DOĞRULANACAK
-        karton: null     // DOĞRULANACAK
-      }
+        // Resmî kaynak: AMSA (Milano'nun atık şirketi), 22 Aralık 2026'da kontrol edildi
+        plastik: { tr: "Sarı şeffaf torba (plastica e metallo)", en: "Transparent yellow bag (plastica e metallo)", it: "Sacco giallo trasparente (plastica e metallo)", source: "https://www.amsa.it/it/milano/servizi/raccolta-differenziata" },
+        metal:   { tr: "Sarı şeffaf torba, plastikle birlikte (plastica e metallo)", en: "Transparent yellow bag, together with plastic (plastica e metallo)", it: "Sacco giallo trasparente, insieme alla plastica", source: "https://www.amsa.it/it/milano/servizi/raccolta-differenziata" },
+        cam:     { tr: "Cam kutusu (vetro); yeni kutularda kapak yeşil", en: "Glass bin (vetro); new bins have a green lid", it: "Cassonetto del vetro (coperchio verde nei nuovi contenitori)", source: "https://www.amsa.it/it/milano/servizi/imprese/cassonetti" },
+        karton:  { tr: "Kâğıt-karton kutusu; yeni kutularda kapak mavi, eskiler beyaz. İçecek kartonları da buraya", en: "Paper and cardboard bin; new bins have a blue lid, old ones are white. Beverage cartons go here too", it: "Cassonetto carta e cartone (coperchio blu nei nuovi, bianco nei vecchi); anche i cartoni per bevande", source: "https://www.amsa.it/it/milano/servizi/dove-lo-butto" }
+      },
+      renkler: { plastik: "#f9c80e", cam: "#2e7d32", metal: "#f9c80e", karton: "#1e88e5" }
     }
   }
 };
@@ -549,7 +551,6 @@ const METINLER = {
     cantaAlt: "Evde biriktirdiklerini tara ve çantaya ekle. Geri dönüşüm kutusuna ya da iade makinesine attıktan sonra “Çantayı boşalttım”a bas; puanların yüklenir.",
     cantaBos: "Çantan boş. Bir ürün tara ve “Çantaya ekle”ye bas.",
     cantayaEkle: "Çantaya ekle", cantayaEklendi: (n) => `Çantaya eklendi (${n} adet)`, adet: "Adet", sil: "Çıkar",
-    cantaDolu: (n) => `Çantada en fazla ${n} ambalaj olabilir.`,
     karsilastirmayaEkle: "Karşılaştırmaya ekle", karsilastirBaslik: "Karşılaştır",
     karsilastirAlt: "Alışverişte ürünlerin ambalajını yan yana gör. Tarama hiçbir şey kaydetmez.",
     karsilastirTemizle: "Temizle", karsilastirEklendi: "Karşılaştırmaya eklendi", karsilastirDolu: "En fazla 3 ürün karşılaştırılabilir.",
@@ -686,7 +687,6 @@ const METINLER = {
     cantaAlt: "Scan what you collect at home and add it to the bag. After putting it in a recycling bin or return machine, tap “I emptied my bag” to get your points.",
     cantaBos: "Your bag is empty. Scan a product and tap “Add to bag”.",
     cantayaEkle: "Add to bag", cantayaEklendi: (n) => `Added to bag (${n})`, adet: "Qty", sil: "Remove",
-    cantaDolu: (n) => `The bag can hold up to ${n} items.`,
     karsilastirmayaEkle: "Add to compare", karsilastirBaslik: "Compare",
     karsilastirAlt: "See packaging side by side while shopping. Scanning doesn't log anything.",
     karsilastirTemizle: "Clear", karsilastirEklendi: "Added to compare", karsilastirDolu: "You can compare up to 3 products.",
@@ -818,7 +818,6 @@ const METINLER = {
     cantaAlt: "Scansiona ciò che raccogli a casa e aggiungilo alla borsa. Dopo averlo messo nel contenitore o nella macchina, tocca “Ho svuotato la borsa” per ricevere i punti.",
     cantaBos: "La borsa è vuota. Scansiona un prodotto e tocca “Aggiungi alla borsa”.",
     cantayaEkle: "Aggiungi alla borsa", cantayaEklendi: (n) => `Aggiunto alla borsa (${n})`, adet: "Quantità", sil: "Rimuovi",
-    cantaDolu: (n) => `La borsa può contenere al massimo ${n} imballaggi.`,
     karsilastirmayaEkle: "Aggiungi al confronto", karsilastirBaslik: "Confronta",
     karsilastirAlt: "Confronta gli imballaggi mentre fai la spesa. La scansione non registra nulla.",
     karsilastirTemizle: "Svuota", karsilastirEklendi: "Aggiunto al confronto", karsilastirDolu: "Puoi confrontare al massimo 3 prodotti.",
@@ -966,7 +965,6 @@ const TIPIK_AGIRLIK = {
 const CANTA_AYAR = {
   yaricapM: 150,        // noktaya en fazla bu kadar metre uzakta olmalısın
   hassasiyetM: 150,     // konum bundan daha belirsizse doğrulama yapılmaz
-  enFazlaAdet: 100,     // çantadaki en fazla ambalaj
   adetPuan: 10,         // ambalaj başına puan
   // Konum doğrulaması: Türkiye'deki iade makineleri henüz haritada (OpenStreetMap)
   // olmadığı için şimdilik kapalı. Açmak için true yap.

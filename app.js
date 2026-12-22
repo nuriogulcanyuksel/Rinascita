@@ -822,7 +822,7 @@ function urunKartiGoster(kaydir) {
   sonBilesenler.forEach((_, i) => document.querySelectorAll(`input[name="tip${i}"]`).forEach(r =>
     r.addEventListener("change", () => { tahminSecim[i] = r.value || undefined; urunKartiGoster(false); })));
   $("adetEksi").addEventListener("click", () => { urunAdet = Math.max(1, urunAdet - 1); $("adetDeger").textContent = urunAdet; });
-  $("adetArti").addEventListener("click", () => { urunAdet = Math.min(CANTA_AYAR.enFazlaAdet, urunAdet + 1); $("adetDeger").textContent = urunAdet; });
+  $("adetArti").addEventListener("click", () => { urunAdet++; $("adetDeger").textContent = urunAdet; });
   const kalem = () => ({
     ad: sonUrunAdi || turAdi(sonBilesenler[0]), b: sonBarkod,
     bl: etkinBilesenler().map(b => ({ sekil: b.sekil, tur: b.tur, g: b.g, adet: b.adet, tahmini: b.tahmini }))
@@ -885,9 +885,6 @@ function cantaSayacGuncelle() {
 function cantaKaydet() { depo.yaz("canta", durum.canta); cantaSayacGuncelle(); }
 
 function cantayaEkle(k, adet) {
-  const bos = CANTA_AYAR.enFazlaAdet - cantaAdet();
-  if (bos <= 0) { toast(t("cantaDolu", CANTA_AYAR.enFazlaAdet)); return; }
-  adet = Math.min(adet, bos);
   const anahtar = (x) => JSON.stringify([x.b, x.ad, kalemBilesenleri(x)]);
   const ayni = durum.canta.find(x => anahtar(x) === anahtar(k));
   if (ayni) ayni.adet += adet; else durum.canta.push({ ...k, adet, id: Date.now() + Math.random() });
@@ -907,7 +904,7 @@ function cantaCiz() {
     </div>`).join("");
   $("canta").innerHTML = `
     <div class="kart">
-      <div class="kart-ust"><h2 style="margin:0">${kacis(t("cantaBaslik"))}</h2><span class="not">${cantaAdet()}/${CANTA_AYAR.enFazlaAdet}</span></div>
+      <div class="kart-ust"><h2 style="margin:0">${kacis(t("cantaBaslik"))}</h2><span class="not">${kacis(t("adetBirim", cantaAdet()))}</span></div>
       <p class="not">${kacis(t("cantaAlt"))}</p>
       ${satirlar || `<p class="not">${kacis(t("cantaBos"))}</p>`}
       ${durum.canta.length ? `
@@ -920,7 +917,7 @@ function cantaCiz() {
   $("canta").querySelectorAll(".canta-satir").forEach(el => {
     const x = durum.canta.find(c => String(c.id) === el.dataset.id);
     el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-      if (b.dataset.is === "+" && cantaAdet() < CANTA_AYAR.enFazlaAdet) x.adet++;
+      if (b.dataset.is === "+") x.adet++;
       if (b.dataset.is === "-") x.adet--;
       if (b.dataset.is === "sil" || x.adet < 1) durum.canta = durum.canta.filter(c => c !== x);
       cantaKaydet(); cantaCiz();
@@ -1224,7 +1221,8 @@ function ulkeCiz() {
     `<option value="${k}" ${k === durum.ulke ? "selected" : ""}>${x.bayrak} ${kacis(ml(x.ad))}</option>`).join("");
   const sehirVar = Object.keys(SEHIRLER[durum.ulke] || {}).length > 0;
   const kutular = Object.keys(MALZEMELER).map(k => {
-    const renk = u.renkler ? u.renkler[k] : null;
+    const sehirK = (SEHIRLER[durum.ulke] || {})[durum.sehir];
+    const renkler = (sehirK && sehirK.renkler) || u.renkler, renk = renkler ? renkler[k] : null;
     const kb = kutuBilgisi(k);
     return `<div class="bilgi-satir">
       <span class="renk-nokta" style="background:${renk || "#fff"}"></span>
