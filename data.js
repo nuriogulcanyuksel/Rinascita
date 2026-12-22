@@ -581,13 +581,16 @@ const METINLER = {
     doaNereye: "En yakın DOA iade noktası", doaYardim: "DOA kapsamı (resmî)",
     // Alternatifler
     altBtn: "Daha az ambalaj etkili alternatif bul", altAraniyor: "Aynı kategorideki ürünler inceleniyor…",
+    tema: "Tema", temaBaslik: "Tema seç", temaNot: "Logo, sekme simgesi ve renkler değişir. Telefonun ana ekranındaki uygulama simgesi aynı kalır.", kapat: "Kapat",
+    altBirimG: (u) => `100 ${u} ürün başına ambalaj ağırlığı`,
+    altAgirlikNot: "Bazı parçaların karbon katsayısı olmadığı için CO₂e yerine kayıtlı ambalaj ağırlığı karşılaştırıldı; yalnızca ana malzemesi aynı olan ürünler listelenir.",
     altListeBaslik: "Alternatifler", altHata: "Alternatifler alınamadı (Open Food Facts yoğun olabilir). Biraz sonra tekrar dene.",
     altKategoriYok: "Bu ürünün kategorisi veritabanında yok; alternatif aranamıyor.",
-    altYok: (n) => `${n} ürün incelendi; ambalaj verisi tam olup bu üründen daha düşük olan bulunamadı.`,
-    altOzet: (n, m) => `${n} ürün incelendi, ${m} tanesinin ambalaj verisi (bileşen + ağırlık + katsayı) tam.`,
+    altYok: (n) => `${n} ürün incelendi; verisi tam olup bu üründen daha düşük olan bulunamadı.`,
+    altOzet: (n, m) => `${n} ürün incelendi, ${m} tanesinin ambalaj verisi karşılaştırmaya yetecek kadar tam.`,
     altBirim: (u) => `100 ${u} ürün başına ambalaj üretim CO₂e`,
     altBuUrun: "Bu ürün", altKarsilastirilamaz: "Bu ürünün ambalaj verisi ya da miktarı eksik olduğu için doğrudan kıyaslanamıyor; aşağıda verisi tam olanlar en düşükten sıralandı.",
-    altNot: "Yalnızca ambalajın sıfırdan üretimi; ürünün kendisi dahil değil. Veri: Open Food Facts kayıtlı ağırlıkları (tahmin kullanılmadı).",
+    altNot: "Yalnızca ambalaj; ürünün kendisi dahil değil. Veri: Open Food Facts kayıtlı ağırlıkları (tahmin kullanılmadı).",
     altAc: "Aç",
     // Doğrulama
     dogrulaBaslik: "Doğrulama",
@@ -711,13 +714,16 @@ const METINLER = {
     doaHacimDisi: "The product size looks outside 0.10–3.01 L, so it may not be covered by DOA.",
     doaNereye: "Nearest DOA return point", doaYardim: "DOA scope (official)",
     altBtn: "Find alternatives with lower packaging impact", altAraniyor: "Checking products in the same category…",
+    tema: "Theme", temaBaslik: "Choose a theme", temaNot: "Changes the logo, tab icon and colours. The app icon on your phone's home screen stays the same.", kapat: "Close",
+    altBirimG: (u) => `Packaging weight per 100 ${u} of product`,
+    altAgirlikNot: "Some parts have no carbon factor, so recorded packaging weight is compared instead of CO₂e; only products with the same main material are listed.",
     altListeBaslik: "Alternatives", altHata: "Couldn't load alternatives (Open Food Facts may be busy). Try again shortly.",
     altKategoriYok: "This product has no category in the database, so alternatives can't be searched.",
     altYok: (n) => `${n} products checked; none with complete packaging data was lower than this one.`,
-    altOzet: (n, m) => `${n} products checked, ${m} with complete packaging data (components + weight + factor).`,
+    altOzet: (n, m) => `${n} products checked, ${m} with packaging data complete enough to compare.`,
     altBirim: (u) => `Packaging production CO₂e per 100 ${u} of product`,
     altBuUrun: "This product", altKarsilastirilamaz: "This product's packaging data or size is incomplete, so it can't be compared directly; products with complete data are listed lowest first.",
-    altNot: "Packaging production only; the product itself is not included. Data: weights recorded in Open Food Facts (no estimates).",
+    altNot: "Packaging only; the product itself is not included. Data: weights recorded in Open Food Facts (no estimates).",
     altAc: "Open",
     dogrulaBaslik: "Verification",
     dogrulaMetin: (ad) => `When you're at the recycling bin or return machine, scan the barcode of this item from your bag: ${ad}`,
@@ -840,13 +846,16 @@ const METINLER = {
     doaHacimDisi: "Il formato sembra fuori da 0,10–3,01 L, quindi potrebbe non rientrare nel DOA.",
     doaNereye: "Punto di restituzione DOA più vicino", doaYardim: "Ambito DOA (ufficiale)",
     altBtn: "Trova alternative con imballaggio a minore impatto", altAraniyor: "Controllo i prodotti della stessa categoria…",
+    tema: "Tema", temaBaslik: "Scegli un tema", temaNot: "Cambia logo, icona della scheda e colori. L'icona dell'app sulla schermata Home resta la stessa.", kapat: "Chiudi",
+    altBirimG: (u) => `Peso dell'imballaggio per 100 ${u} di prodotto`,
+    altAgirlikNot: "Per alcune parti manca il fattore di carbonio: si confronta il peso registrato dell'imballaggio invece della CO₂e, solo tra prodotti con lo stesso materiale principale.",
     altListeBaslik: "Alternative", altHata: "Impossibile caricare le alternative (Open Food Facts potrebbe essere occupato). Riprova tra poco.",
     altKategoriYok: "Questo prodotto non ha una categoria nel database: impossibile cercare alternative.",
     altYok: (n) => `${n} prodotti controllati; nessuno con dati completi ha un valore più basso di questo.`,
-    altOzet: (n, m) => `${n} prodotti controllati, ${m} con dati di imballaggio completi (componenti + peso + fattore).`,
+    altOzet: (n, m) => `${n} prodotti controllati, ${m} con dati di imballaggio sufficienti per il confronto.`,
     altBirim: (u) => `CO₂e di produzione dell'imballaggio per 100 ${u} di prodotto`,
     altBuUrun: "Questo prodotto", altKarsilastirilamaz: "I dati di imballaggio o il formato di questo prodotto sono incompleti, quindi non è confrontabile direttamente; i prodotti con dati completi sono in ordine dal più basso.",
-    altNot: "Solo la produzione dell'imballaggio, prodotto escluso. Dati: pesi registrati in Open Food Facts (nessuna stima).",
+    altNot: "Solo l'imballaggio, prodotto escluso. Dati: pesi registrati in Open Food Facts (nessuna stima).",
     altAc: "Apri",
     dogrulaBaslik: "Verifica",
     dogrulaMetin: (ad) => `Quando sei al contenitore o alla macchina, scansiona il codice di questo prodotto della borsa: ${ad}`,
@@ -1001,3 +1010,19 @@ const DOA = {
   yardim: "https://doa.gov.tr/en/help-center",
   nereye: "https://doa.gov.tr/ambalaj-iadesi-nereye-yapilir"
 };
+
+// ---------------------------------------------------------------------
+// Temalar: logo + sekme simgesi + renkler. Renk değişkenleri style.css'te
+// (:root[data-tema="..."]). Yeni tema eklerken ikisini birlikte güncelle.
+// "z": logo zemini, "a": açık renk, "b": orta renk
+// ---------------------------------------------------------------------
+const TEMALAR = [
+  { id: "yaprak", ad: { tr: "Yaprak", en: "Leaf", it: "Foglia" }, z: "#1f6b3a",
+    svg: '<path d="M376 136C224 136 136 216 136 376c152 0 240-80 240-240z" fill="#fff"/><path d="M144 368l144-144" stroke="#1f6b3a" stroke-width="26" stroke-linecap="round"/>' },
+  { id: "sonsuz", ad: { tr: "Sonsuz döngü", en: "Endless loop", it: "Ciclo infinito" }, z: "#0f6070",
+    svg: '<path d="M256 268c-40-56-80-84-120-84-48 0-84 38-84 84s36 84 84 84c40 0 80-28 120-84zm0 0c40 56 80 84 120 84 48 0 84-38 84-84s-36-84-84-84c-40 0-80 28-120 84z" fill="none" stroke="#fff" stroke-width="40" stroke-linejoin="round"/><path d="M362 160c26-44 70-56 100-48-6 38-36 72-88 76" fill="#8fd6de"/>' },
+  { id: "kelebek", ad: { tr: "Kelebek", en: "Butterfly", it: "Farfalla" }, z: "#5b3a8c",
+    svg: '<g fill="#d3bdf0"><path d="M248 250C200 150 110 120 80 160c-30 40 10 120 168 100z"/><path d="M264 250c48-100 138-130 168-90 30 40-10 120-168 100z"/></g><g fill="#a583d6"><path d="M248 270c-90 0-140 40-120 80 20 36 90 20 120-60z"/><path d="M264 270c90 0 140 40 120 80-20 36-90 20-120-60z"/></g><rect x="246" y="190" width="20" height="170" rx="10" fill="#fff"/><g stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none"><path d="M252 192c-10-30-24-44-40-50"/><path d="M260 192c10-30 24-44 40-50"/></g>' },
+  { id: "filiz", ad: { tr: "Toprak ve filiz", en: "Soil and sprout", it: "Terra e germoglio" }, z: "#80461f",
+    svg: '<path d="M92 366c50-44 278-44 328 0-26 40-88 58-164 58S118 406 92 366z" fill="#e3bd94"/><path d="M256 346V206" stroke="#fff" stroke-width="26" stroke-linecap="round"/><path d="M256 250c-8-68-62-100-124-96 8 62 58 98 124 96z" fill="#c4e3b0"/><path d="M256 214c6-72 60-110 128-104-8 66-62 104-128 104z" fill="#fff"/>' }
+];

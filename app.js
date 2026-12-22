@@ -13,7 +13,9 @@ const $ = (id) => document.getElementById(id);
 
 // Barkod okuyucu: telefonda yerleşik okuyucu varsa (Android Chrome) o kullanılır,
 // yoksa ZXing tabanlı bu kütüphane yüklenir.
-const OKUYUCU_URL = "https://cdn.jsdelivr.net/npm/barcode-detector@2.2.5/dist/iife/pure.js";
+const CDNLER = ["https://cdn.jsdelivr.net/npm/", "https://unpkg.com/"];       // ilki açılmazsa ikincisi
+const OKUYUCU_YOL = "barcode-detector@2.2.5/dist/iife/pure.js";
+const MOTOR_YOL = "zxing-wasm@1.2.7/dist/reader/zxing_reader.wasm";         // kütüphanenin okuma motoru
 const FORMATLAR = ["ean_13", "ean_8", "upc_a", "upc_e"];
 
 // ---------------- Kalıcı depolama ----------------
@@ -28,6 +30,7 @@ const depo = {
 const durum = {
   dil: depo.oku("dil", "tr"),                 // varsayılan Türkçe; sağ üstten değiştirilebilir
   ulke: depo.oku("ulke", "TR"),
+  tema: depo.oku("tema", "yaprak"),
   sehir: depo.oku("sehir", ""),             // seçili şehir (şehir kuralları için)
   kayitlar: depo.oku("kayitlar", []),       // {t, m, v, g, co2, iade, ad, b, k, p}
   bilgiler: depo.oku("bilgiler", []),
@@ -133,6 +136,25 @@ $("ulkeSecimTara").addEventListener("change", (e) => {
   karsilastirCiz();
 });
 
+// ---------------- Tema ----------------
+const temaSvg = (x) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="144" fill="${x.z}"/>${x.svg}</svg>`;
+function temaUygula() {
+  const x = TEMALAR.find(a => a.id === durum.tema) || TEMALAR[0];
+  document.documentElement.dataset.tema = x.id;
+  $("logo").innerHTML = temaSvg(x);
+  document.querySelector('link[rel="icon"]').href = "data:image/svg+xml," + encodeURIComponent(temaSvg(x));
+}
+function temaListeCiz() {
+  $("temaListe").innerHTML = TEMALAR.map(x => `<button class="ikincil" type="button" data-tema-id="${x.id}" aria-pressed="${x.id === durum.tema}">${temaSvg(x)}<span>${kacis(ml(x.ad))}</span></button>`).join("");
+  $("temaListe").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    durum.tema = b.dataset.temaId; depo.yaz("tema", durum.tema); temaUygula();
+    $("temaListe").querySelectorAll("button").forEach(d => d.setAttribute("aria-pressed", String(d === b)));
+  }));
+}
+$("temaBtn").addEventListener("click", () => { temaListeCiz(); $("temaKutu").showModal(); });
+$("temaKapat").addEventListener("click", () => $("temaKutu").close());
+$("temaKutu").addEventListener("click", (e) => { if (e.target === $("temaKutu")) $("temaKutu").close(); });
+
 // ---------------- Sekmeler ----------------
 document.querySelectorAll(".alt-menu button").forEach(b => b.addEventListener("click", () => ekranAc(b.dataset.ekran)));
 function ekranAc(ad) {
@@ -162,6 +184,14 @@ function scriptYukle(src) {
     document.head.appendChild(s);
   });
 }
+async function cdnDene(is) {
+  let sonHata;
+  for (const u of CDNLER) {
+    try { return await Promise.race([is(u), new Promise((_, h) => setTimeout(() => h(new Error("zaman aşımı")), 15000))]); }
+    catch (e) { sonHata = e; }
+  }
+  throw sonHata;
+}
 async function dedektorHazirla() {
   if (dedektor) return dedektor;
   if ("BarcodeDetector" in window) {               // yerleşik okuyucu (çoğu Android telefon)
@@ -172,16 +202,25 @@ async function dedektorHazirla() {
     } catch (e) { /* yedeğe geç */ }
   }
   okumaDurum(t("okuyucuYukleniyor"));
-  if (!window.BarcodeDetectionAPI) await Promise.race([scriptYukle(OKUYUCU_URL),
-    new Promise((_, hata) => setTimeout(() => hata(new Error("zaman aşımı")), 20000))]);
-  dedektor = new window.BarcodeDetectionAPI.BarcodeDetector({ formats: FORMATLAR });
+  if (!window.BarcodeDetectionAPI) await cdnDene(u => scriptYukle(u + OKUYUCU_YOL));
+  // Motoru baştan indir: yoksa ilk karede sessizce indirilmeye çalışılır ve
+  // başarısız olursa kamera açık göründüğü hâlde hiçbir şey okunmaz.
+  const motor = await cdnDene(async u => {
+    const y = await fetch(u + MOTOR_YOL); if (!y.ok) throw new Error("HTTP " + y.status);
+    return y.arrayBuffer();
+  });
+  window.BarcodeDetectionAPI.setZXingModuleOverrides({ wasmBinary: motor });
+  const d = new window.BarcodeDetectionAPI.BarcodeDetector({ formats: FORMATLAR });
+  const bos = document.createElement("canvas"); bos.width = bos.height = 32; bos.getContext("2d").fillRect(0, 0, 32, 32);
+  await d.detect(bos);                             // motor gerçekten çalışıyor mu? (çalışmıyorsa hata görünür)
+  dedektor = d;
   return dedektor;
 }
 
 // ---------- Kamera ----------
 // Bilgisayarda (Windows/Linux Chrome, Firefox) yerleşik okuyucu yok: ZXing yedeği kullanılır.
-// Hızlı ve güvenilir okuma için kare küçültülerek işlenir; her turda farklı bir kesit
-// (orta şerit, tam kare, 90° döndürülmüş) denenir ki dikey tutulan barkod da okunsun.
+// Her turda en fazla 960 piksellik farklı bir kesit
+// (orta kısım tam çözünürlükte, tam kare, 90° döndürülmüş, keskinleştirilmiş) denenir ki dikey tutulan barkod da okunsun.
 let akis = null, dongu = null, mesgul = false, kareSayac = 0, ipucuZaman = null;
 const tuval = document.createElement("canvas");
 const tuvalCtx = tuval.getContext("2d", { willReadFrequently: true });
@@ -197,7 +236,7 @@ function kameraHataMetni(e) {
   return t("kameraHata");
 }
 async function akisAl(secili) {
-  const temel = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  const temel = { width: { ideal: 1920 }, height: { ideal: 1080 } };
   const denemeler = secili
     ? [{ ...temel, deviceId: { exact: secili } }, { ...temel, facingMode: { ideal: "environment" } }]
     : [{ ...temel, facingMode: { ideal: "environment" } }, true];   // son çare: herhangi bir kamera
@@ -213,14 +252,16 @@ async function kameraBaslat() {
   if (!window.isSecureContext) { okumaDurum(t("kameraGuvenli"), "hata"); return; }
   if (!navigator.mediaDevices?.getUserMedia) { okumaDurum(t("kameraHata"), "hata"); return; }
   $("kameraBtn").disabled = true;
+  let acilan = null;
   try {
     // Okuyucuyu ve kamerayı aynı anda hazırla (yedek kütüphanenin inmesi beklenirken izin istenir)
     const [, a] = await Promise.all([
       dedektorHazirla().catch(e => { throw Object.assign(e, { okuyucu: true }); }),
-      akisAl($("kameraSecim").value)
+      akisAl($("kameraSecim").value).then(x => (acilan = x))
     ]);
     akis = a;
   } catch (e) {
+    if (acilan) acilan.getTracks().forEach(tr => tr.stop());               // okuyucu yoksa kamera ışığı açık kalmasın
     akis = null; $("kameraBtn").disabled = false;
     okumaDurum(e && e.okuyucu ? t("okuyucuHata") : kameraHataMetni(e), "hata");
     return;
@@ -260,15 +301,30 @@ function kareCiz(v, kx, ky, kw, kh, don) {
     tuvalCtx.drawImage(v, kx, ky, kw, kh, 0, 0, w, h);
   }
 }
+// Hafif bulanık karelerde çubuk kenarlarını belirginleştir (yatay keskinleştirme)
+function keskinlestir() {
+  const w = tuval.width, h = tuval.height, r = tuvalCtx.getImageData(0, 0, w, h), d = r.data, k = new Uint8ClampedArray(w * h);
+  for (let i = 0, j = 0; j < k.length; i += 4, j++) k[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  for (let y = 0; y < h; y++) for (let x = 3; x < w - 3; x++) {
+    const j = y * w + x, i = j * 4;
+    d[i] = d[i + 1] = d[i + 2] = 3 * k[j] - (k[j - 3] + k[j - 2] + k[j + 2] + k[j + 3]) / 2;
+  }
+  tuvalCtx.putImageData(r, 0, 0);
+}
 async function kareTara() {
   const v = $("video");
   if (mesgul || !akis || !v.videoWidth || v.readyState < 2) return;
   mesgul = true;
   try {
-    const w = v.videoWidth, h = v.videoHeight, tur = kareSayac++ % 3;
-    if (tur === 0) kareCiz(v, w * 0.05, h * 0.2, w * 0.9, h * 0.6, false);   // çerçevedeki orta şerit
-    else if (tur === 1) kareCiz(v, 0, 0, w, h, false);                        // tam kare
-    else kareCiz(v, w * 0.2, 0, w * 0.6, h, true);                            // dikey tutulan barkod
+    const w = v.videoWidth, h = v.videoHeight, tur = kareSayac++ % 4;
+    // Ortadan küçültmeden alınan kesit: ince çizgiler korunur (uzaktan/bulanık okuma için)
+    const ow = Math.min(w, ISLEM_GENISLIK), oh = Math.min(h, ISLEM_GENISLIK * 0.6);
+    if (tur === 0) kareCiz(v, (w - ow) / 2, (h - oh) / 2, ow, oh, false);     // orta, tam çözünürlük
+    else if (tur === 1) kareCiz(v, 0, 0, w, h, false);                        // tam kare (yakın tutulan barkod)
+    else if (tur === 2) kareCiz(v, (w - oh) / 2, Math.max(0, (h - ow) / 2), oh, Math.min(h, ow), true);   // dikey tutulan barkod
+    else {                                                                   // orta, kontrastı artırılmış
+      kareCiz(v, (w - ow) / 2, (h - oh) / 2, ow, oh, false); keskinlestir();
+    }
     const sonuc = await dedektor.detect(tuval);
     const bulunan = sonuc.find(x => /^\d{8}$|^\d{12,13}$/.test(x.rawValue));
     if (bulunan && akis) {
@@ -605,20 +661,39 @@ function miktarBul(x) {
 const urunAdiOf = (x) => x["product_name_" + durum.dil] || x.product_name_tr || x.product_name || x.code;
 const bilesenMetni = (bl) => bl.map(b => `${sekilAdi(b)}: ${turAdi(b)}`).join(" · ");
 
+// Kesin bileşen listesi: kayıttaki HER parçanın malzemesi ve ağırlığı biliniyorsa; yoksa null
+function kesinBilesenler(x) {
+  const l = (x.packagings || []).map(pk => ({ sekil: sekilBul(pk.shape), tur: malzemeTuruBul(kisaId(pk.material)),
+    g: Number(pk.weight_measured ?? pk.weight_specified) || null, adet: Number(pk.number_of_units) > 0 ? Number(pk.number_of_units) : 1 }));
+  return l.length && l.every(b => b.tur && b.g > 0) ? l : null;
+}
+// 100 g/ml ürün başına ambalaj: co2 (g CO2e, tüm katsayılar varsa) ve agirlik (g)
+function ambalajOlcusu(bl, m) {
+  if (!bl || !m || !bl.length || bl.some(b => !b.g)) return { co2: null, agirlik: null, ana: null };
+  const oz = karbonOzeti(bl), top = bl.reduce((a, b) => a + b.g * b.adet, 0);
+  const ana = katOf([...bl].sort((a, b) => b.g * b.adet - a.g * a.adet)[0]);     // en ağır parçanın malzemesi
+  return { co2: oz.tamam ? oz.uretim / m.q * 100 : null, agirlik: top / m.q * 100, ana };
+}
+
 async function alternatifBul() {
   const p = sonUrun.p, kod = sonUrun.kod;
-  const kat = p.categories_hierarchy || [];
+  const kat = (p.categories_hierarchy || []).filter(k => /^[a-z]{2}:[^"\\]+$/.test(k));
   if (!kat.length) { altVeri = { kod, hata: t("altKategoriYok") }; altCiz(); return; }
   altVeri = { kod, yukleniyor: true }; altCiz();
-  const alanlar = "code,product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,packaging_tags,packaging,product_quantity,product_quantity_unit,quantity";
-  try {
-    const y = await fetch(`https://world.openfoodfacts.org/api/v2/search?categories_tags=${encodeURIComponent(kat[kat.length - 1])}&fields=${alanlar}&page_size=60&sort_by=unique_scans_n`);
+  const alanlar = "code,product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,product_quantity,product_quantity_unit,quantity";
+  // Ambalaj ağırlığı kayıtlı ürünler, en çok taranandan başlayarak. (Eski /api/v2/search sık sık 503 veriyor.)
+  const ara = async (k) => {
+    const y = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(`categories:"${k}" AND misc_tags:"en:packagings-with-weights"`)}&fields=${alanlar}&page_size=100&sort_by=-unique_scans_n`);
     if (!y.ok) throw new Error("HTTP " + y.status);
-    const urunler = ((await y.json()).products || []).filter(x => x.code && x.code !== kod);
+    return ((await y.json()).hits || []).filter(x => x.code && x.code !== kod);
+  };
+  try {
+    let urunler = await ara(kat[kat.length - 1]);
+    if (urunler.length < 5 && kat.length > 1) urunler = await ara(kat[kat.length - 2]);   // çok dar kategori: bir üst kategori
     if (!sonUrun || sonUrun.kod !== kod) return;          // bu arada başka ürün açıldı
     const liste = urunler.map(x => {
-      const bl = bilesenleriCikar(x), oz = karbonOzeti(bl), m = miktarBul(x);
-      return { kod: x.code, ad: urunAdiOf(x), marka: x.brands || "", bl, oz, m, yuz: oz.tamam && m ? oz.uretim / m.q * 100 : null };
+      const bl = kesinBilesenler(x), m = miktarBul(x);
+      return { kod: x.code, ad: urunAdiOf(x), marka: [].concat(x.brands || []).map(b => String(b).replace(/^[a-z]{2}:/, "")).join(", "), bl, m, o: ambalajOlcusu(bl, m) };
     });
     altVeri = { kod, incelenen: urunler.length, liste };
   } catch (e) {
@@ -631,23 +706,32 @@ function altCiz() {
   if (!kutu || !altVeri || !sonUrun || altVeri.kod !== sonUrun.kod) { if (kutu) kutu.innerHTML = ""; return; }
   if (altVeri.yukleniyor) { kutu.innerHTML = `<p class="durum">${kacis(t("altAraniyor"))}</p>`; return; }
   if (altVeri.hata) { kutu.innerHTML = `<p class="durum hata">${kacis(altVeri.hata)}</p>`; return; }
-  const buBl = etkinBilesenler(), buOz = karbonOzeti(buBl), buM = miktarBul(sonUrun.p);
-  const buYuz = buOz.tamam && buM ? buOz.uretim / buM.q * 100 : null;
-  const tamamlar = altVeri.liste.filter(x => x.yuz != null && (!buM || x.m.u === buM.u)).sort((a, b) => a.yuz - b.yuz);
-  const gosterilen = (buYuz != null ? tamamlar.filter(x => x.yuz < buYuz) : tamamlar).slice(0, 5);
+  const buM = miktarBul(sonUrun.p);
+  // Kayıtta malzemesi tanınmayan parça varsa bu ürünün toplamı eksiktir: kıyaslama yapma
+  const eksikParca = (sonUrun.p.packagings || []).some(pk => !malzemeTuruBul(kisaId(pk.material)));
+  const buBl = kesinBilesenler(sonUrun.p) || (eksikParca ? null : etkinBilesenler());
+  const bu = ambalajOlcusu(buBl, buM);
+  // CO₂e tam biliniyorsa CO₂e; yoksa aynı ana malzemede kayıtlı ambalaj ağırlığı
+  const olcu = bu.co2 == null && bu.agirlik != null ? "agirlik" : "co2";
+  const buDeger = bu[olcu];
+  const tamamlar = altVeri.liste.filter(x => x.o[olcu] != null && (!buM || x.m.u === buM.u) && (olcu === "co2" || x.o.ana === bu.ana))
+    .sort((a, b) => a.o[olcu] - b.o[olcu]);
+  const gosterilen = (buDeger != null ? tamamlar.filter(x => x.o[olcu] < buDeger) : tamamlar).slice(0, 5);
   const birim = buM ? buM.u : (gosterilen[0] && gosterilen[0].m.u) || "g";
+  const bicim = (d) => olcu === "co2" ? co2Format(d) : sayi(d, 2) + " g";
   const satir = (x) => `<li><div><b>${kacis(x.ad)}</b><small>${kacis(x.marka)}${x.marka ? " · " : ""}${kacis(bilesenMetni(x.bl))}</small></div>
-      <div class="alt-sayi">${co2Format(x.yuz)}</div>
+      <div class="alt-sayi">${bicim(x.o[olcu])}</div>
       <div class="alt-butonlar"><button class="ikincil" type="button" data-ac="${kacis(x.kod)}">${kacis(t("altAc"))}</button>
       <button class="ikincil" type="button" data-kars="${kacis(x.kod)}">${kacis(t("karsilastirmayaEkle"))}</button></div></li>`;
   kutu.innerHTML = `<h3>${kacis(t("altListeBaslik"))}</h3>
-    <p class="not">${kacis(t("altOzet", altVeri.incelenen, altVeri.liste.filter(x => x.oz.tamam).length))} ${kacis(t("altBirim", birim))}.</p>
-    ${buYuz == null ? `<p class="uyari">${kacis(t("altKarsilastirilamaz"))}</p>` : ""}
+    <p class="not">${kacis(t("altOzet", altVeri.incelenen, tamamlar.length))} ${kacis(t(olcu === "co2" ? "altBirim" : "altBirimG", birim))}.</p>
+    ${buDeger == null ? `<p class="uyari">${kacis(t("altKarsilastirilamaz"))}</p>` : ""}
+    ${olcu === "agirlik" ? `<p class="not">${kacis(t("altAgirlikNot"))}</p>` : ""}
     <ul class="alt-liste">
-      ${buYuz != null ? `<li class="bu-urun"><div><b>${kacis(t("altBuUrun"))}</b><small>${kacis(bilesenMetni(buBl))}${buBl.some(b => b.tahmini) ? ` (${kacis(t("tahmini"))})` : ""}</small></div><div class="alt-sayi">${co2Format(buYuz)}</div></li>` : ""}
+      ${buDeger != null ? `<li class="bu-urun"><div><b>${kacis(t("altBuUrun"))}</b><small>${kacis(bilesenMetni(buBl))}${buBl.some(b => b.tahmini) ? ` (${kacis(t("tahmini"))})` : ""}</small></div><div class="alt-sayi">${bicim(buDeger)}</div></li>` : ""}
       ${gosterilen.map(satir).join("")}
     </ul>
-    ${!gosterilen.length ? `<p class="not">${kacis(t("altYok", altVeri.incelenen))}</p>` : ""}
+    ${!gosterilen.length && buDeger != null ? `<p class="not">${kacis(t("altYok", altVeri.incelenen))}</p>` : ""}
     <p class="not">${kacis(t("altNot"))}</p>`;
   kutu.querySelectorAll("[data-ac]").forEach(b => b.addEventListener("click", () => {
     ekranAc("tara"); sonBarkod = b.dataset.ac; $("barkodInput").value = b.dataset.ac; urunAra(b.dataset.ac);
@@ -1245,5 +1329,6 @@ window.addEventListener("appinstalled", () => gizle("yukleBtn"));
 // ---------------- Başlat ----------------
 okumaDurum("");
 cantaSayacGuncelle();
+temaUygula();
 dilUygula();
 })();

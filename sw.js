@@ -5,13 +5,14 @@
 // Rinascita service worker: uygulama dosyalarını önbelleğe alır, böylece
 // uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
 // Kodu güncellediğinde SURUM değerini artır (ör. rinascita-v4), yoksa eski dosyalar kalır.
-const SURUM = "rinascita-v9";
+const SURUM = "rinascita-v10";
 const UYGULAMA_DOSYALARI = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
 ];
 const KUTUPHANELER = [
   "https://cdn.jsdelivr.net/npm/barcode-detector@2.2.5/dist/iife/pure.js",
+  "https://cdn.jsdelivr.net/npm/zxing-wasm@1.2.7/dist/reader/zxing_reader.wasm",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
 ];
