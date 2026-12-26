@@ -1,37 +1,66 @@
 # Rinascita 🌱
 
-*Atıklarına yeni bir hayat ver · Dai nuova vita ai tuoi rifiuti · Give your waste a new life*
+**Scan a product. See which bin each part of its packaging goes in, and what the packaging costs in carbon.**
 
-"Rinascita" İtalyancada "yeniden doğuş" demek (okunuşu: ri-na-şi-ta). Uygulama, Braungart ve McDonough'un *Cradle to Cradle* (Beşikten Beşiğe, 2002) kitabındaki fikirden ilham alır: bir ürünün ömrü bittiğinde çöpe değil, yeni bir şeyin "beşiğine" gitmesi.
+[Open the app](https://nuriogulcanyuksel.github.io/Rinascita/) · works in the browser, nothing to install · [Türkçe](#türkçe)
 
-Ürününü okut; ambalajın karbon etkisini, bulunduğun ülkede hangi kutuya atılacağını ve yakındaki geri dönüşüm noktalarını öğren. Bir şeyi geri dönüştürdüğünde bir orman canlısı çıkıp teşekkür eder ve sana yeni bir bilgi kartı getirir.
+![Two app screens: bins for each part of a water bottle in Milan, and a learning mode question](ekran.webp)
 
-## Dosyalar
-- `index.html` – uygulamanın iskeleti
-- `style.css` – görünüm
-- `app.js` – uygulama mantığı (tarama, cüzdan, rozetler, orman canlıları, bilgi kartları, ülke rehberi, harita)
-- `data.js` – tüm veriler ve metinler (karbon değerleri, ülkeler, bilgi kartları, canlılar, rozetler, TR/EN/IT çeviriler). Her bilginin kaynağı yanında yazılı.
-- `manifest.webmanifest`, `sw.js`, ikon dosyaları – telefona yüklenebilir uygulama (PWA) dosyaları
+*Rinascita* is Italian for "rebirth". The idea comes from *Cradle to Cradle* (Braungart & McDonough, 2002): at the end of its life, a package should become the start of something new.
 
-## Çalıştırma
-- Bilgisayarda: klasörü VS Code'da aç, `index.html` → sağ tık → Open with Live Server.
-- Telefonda: tüm dosyaları GitHub deposuna yükle, GitHub Pages'i aç, linki telefonda aç. Chrome menüsünden "Uygulamayı yükle" ya da Safari'de "Ana Ekrana Ekle" de.
+## The problem
 
-## Güncelleme
-Kodu değiştirince `sw.js` içindeki `SURUM` değerini ve `index.html` ile `sw.js` içindeki `?v=` sayılarını birlikte artır, yoksa eski sürüm görünmeye devam eder.
+Sorting rules change with the material, the country and even the city. In Milan a plastic bottle goes in a transparent yellow bag together with metal; in Çankaya, Ankara, it goes in a blue container. One package can also have parts that belong in different bins.
 
-## Veri kaynakları
-- Karbon: UK DESNZ & Defra, GHG conversion factors 2026 (Material use)
-- Ürünler: Open Food Facts
-- Tahmini PET şişe, kapak ve etiket ağırlıkları: Open Food Facts'te ölçülmüş ağırlıkların ortancası (26 Aralık 2026)
-- Harita: OpenStreetMap / Overpass API
-- Ülke bilgileri: `data.js` içinde her maddenin yanındaki linkler (Aralık 2026 itibarıyla)
+## What it does
 
-## Dosyalar
-- `data.js`: veriler ve TR/EN/IT metinler · `diller.js`: Almanca ve İspanyolca · `app.js`: uygulama mantığı
-- Yeni kural eklerken `source` alanına resmî bağlantıyı yaz; kaynağı olmayan kural gösterilmez.
+- **Reads the barcode** with the phone or computer camera, from a photo, or typed in.
+- **Splits the packaging into parts** (bottle, cap, label) and gives the bin for each one.
+- **Follows local rules:** Italy, Türkiye, Germany and Spain, plus city rules for Milan and Çankaya.
+- **Shows the carbon footprint** of making the packaging from new or recycled material.
+- **Learning mode (optional):** you guess the bin first, then see the answer. Results can be exported as CSV.
+- **Compares products** and looks for alternatives with lower-impact packaging.
+- **Speaks five languages:** English, Italian, Turkish, German and Spanish.
 
-## Telif / Copyright
-© 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır. Bu depo herkese açıktır ama **açık kaynak değildir**: kod, tasarım, metinler ve ikonlar izinsiz kopyalanamaz, değiştirilemez, başka bir projede veya ödevde kullanılamaz. Ayrıntılar için [LICENSE](LICENSE) dosyasına bak.
+## No source, no number
 
-© 2026 Nuri Oğulcan Yüksel. All rights reserved. This repository is public but **not open source**. See [LICENSE](LICENSE).
+| Data | Source |
+| --- | --- |
+| Products and packaging | [Open Food Facts](https://world.openfoodfacts.org) |
+| Emission factors | [UK government (DESNZ) conversion factors 2026](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026), "Material use" |
+| Milan rules | [AMSA](https://www.amsa.it/it/milano/servizi/raccolta-differenziata) |
+| Çankaya rules | [Çankaya Municipality](https://www.cankaya.bel.tr/sayfalar/sifir-atik) |
+| Recycling points | OpenStreetMap |
+
+If a packaging weight is missing, the app can estimate it for common water and soda bottles, using the median of bottles weighed in Open Food Facts. Estimates are always labelled. If there is no reliable value, the app says so and shows no total.
+
+**Known limits:** emission factors are UK averages, not measurements of a specific product. Product data is entered by volunteers. City rules cover two cities so far.
+
+## How it is built
+
+Plain HTML, CSS and JavaScript with no framework and no server. It is a progressive web app: it can be added to the home screen, and the interface opens offline. User data stays on the device.
+
+| File | Role |
+| --- | --- |
+| `app.js` | Scanning, results, learning mode, comparison, wallet |
+| `data.js` | Rules, factors, sources, and TR/EN/IT texts |
+| `diller.js` | German and Spanish |
+| `sw.js` | Offline cache |
+
+To run it locally, serve the folder (for example `python3 -m http.server`) and open `index.html`.
+
+## About
+
+Made by Nuri Oğulcan Yüksel, a student of Computer Education and Instructional Technology.
+
+## Türkçe
+
+Ürününü okut; ambalajının her parçasının bulunduğun ülkede ve şehirde hangi kutuya gittiğini ve karbon etkisini öğren. Uygulama telefonun diline göre açılır, sağ üstten değiştirilebilir.
+
+**Kodu güncellerken:** `sw.js` içindeki `SURUM` değerini ve `index.html` ile `sw.js` içindeki `?v=` sayılarını birlikte artır, yoksa eski sürüm görünmeye devam eder. Yeni kural eklerken `source` alanına resmî bağlantıyı yaz; kaynağı olmayan kural gösterilmez.
+
+## Copyright / Telif
+
+© 2026 Nuri Oğulcan Yüksel. All rights reserved. This repository is public but **not open source**: code, design, texts and icons may not be copied, modified or reused in another project or assignment without permission. See [LICENSE](LICENSE).
+
+Tüm hakları saklıdır. Bu depo herkese açıktır ama **açık kaynak değildir**; izinsiz kopyalanamaz, değiştirilemez, başka bir projede veya ödevde kullanılamaz.

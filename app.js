@@ -27,9 +27,20 @@ const depo = {
   yaz(anahtar, deger) { try { localStorage.setItem("eco." + anahtar, JSON.stringify(deger)); } catch (e) {} }
 };
 
+// İlk açılış: dil tarayıcının dilinden (desteklenmiyorsa İngilizce), ülke cihazın saat diliminden
+// ya da dilinden seçilir. Konum sorulmaz, hiçbir yere bilgi gönderilmez. İkisi de elle değiştirilebilir.
+const TARAYICI_DILLERI = [...(navigator.languages || []), navigator.language || ""].map(x => String(x).toLowerCase().split("-")[0]);
+const ILK_DIL = TARAYICI_DILLERI.find(d => METINLER[d]) || "en";
+const ILK_ULKE = (() => {
+  let dilim = "";
+  try { dilim = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  return { "Europe/Istanbul": "TR", "Asia/Istanbul": "TR", "Turkey": "TR", "Europe/Rome": "IT", "Europe/Berlin": "DE", "Europe/Busingen": "DE",
+    "Europe/Madrid": "ES", "Africa/Ceuta": "ES", "Atlantic/Canary": "ES" }[dilim] || { it: "IT", de: "DE", es: "ES" }[ILK_DIL] || "TR";
+})();
+
 const durum = {
-  dil: depo.oku("dil", "tr"),                 // varsayılan Türkçe; sağ üstten değiştirilebilir
-  ulke: depo.oku("ulke", "TR"),
+  dil: depo.oku("dil", ILK_DIL),              // sağ üstten değiştirilebilir
+  ulke: depo.oku("ulke", ILK_ULKE),
   tema: depo.oku("tema", "yaprak"),
   sehir: depo.oku("sehir", ""),             // seçili şehir (şehir kuralları için)
   kayitlar: depo.oku("kayitlar", []),       // {t, m, v, g, co2, iade, ad, b, k, p}
