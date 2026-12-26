@@ -16,6 +16,10 @@ const $ = (id) => document.getElementById(id);
 const CDNLER = ["https://cdn.jsdelivr.net/npm/", "https://unpkg.com/"];       // ilki açılmazsa ikincisi
 const OKUYUCU_YOL = "barcode-detector@2.2.5/dist/iife/pure.js";
 const MOTOR_YOL = "zxing-wasm@1.2.7/dist/reader/zxing_reader.wasm";         // kütüphanenin okuma motoru
+// Dosya parmak izleri (SRI): npm paketlerinden hesaplandı. Dosya değişmişse tarayıcı çalıştırmaz.
+// Sürüm değişirse bunlar da değişmeli: openssl dgst -sha384 -binary DOSYA | base64
+const OKUYUCU_IZI = "sha384-MQBOHxVmGnlCQ1OUn7hRqHf2GM5kW8Kj0yV5QbjhseiwLcmAWsepZOwQ6i4K9O/s";
+const MOTOR_IZI = "sha384-Pz6YdRRTQTW0rvpunssACQvjpRhk0aYOQ2lUhAawdpq+WXB72NvByDedKsT3Fu13";
 const FORMATLAR = ["ean_13", "ean_8", "upc_a", "upc_e"];
 
 // ---------------- Kalıcı depolama ----------------
@@ -26,6 +30,11 @@ const depo = {
   },
   yaz(anahtar, deger) { try { localStorage.setItem("eco." + anahtar, JSON.stringify(deger)); } catch (e) {} }
 };
+
+// Tablolardan miras alınan adları ("constructor" gibi) kaldır: dışarıdan gelen bir metin
+// tabloda olmayan bir şeyi varmış gibi göstermesin.
+[METINLER, MALZEMELER, MALZEME_TURLERI, SEKILLER, SEKIL_ESANLAM, OSM_TURLERI, VERI_ADLARI, ULKELER, SEHIRLER, ...Object.values(SEHIRLER)]
+  .forEach(o => Object.setPrototypeOf(o, null));
 
 // İlk açılış: dil tarayıcının dilinden (desteklenmiyorsa İngilizce), ülke cihazın saat diliminden
 // ya da dilinden seçilir. Konum sorulmaz, hiçbir yere bilgi gönderilmez. İkisi de elle değiştirilebilir.
@@ -53,10 +62,17 @@ const durum = {
   ogrModu: depo.oku("ogrModu", false),      // Öğrenme modu: isteğe bağlı, varsayılan kapalı
   tahminler: depo.oku("tahminler", [])      // {t, u: ülke, k: malzeme, d: doğru mu}
 };
+// Cihazdaki kayıt bozulmuşsa uygulama yine de açılsın
+["kayitlar", "bilgiler", "gorulenUlkeler", "rozetler", "canta", "karsilastir", "tahminler"].forEach(a => { if (!Array.isArray(durum[a])) durum[a] = []; });
+if (typeof durum.puan !== "number" || !isFinite(durum.puan)) durum.puan = 0;
+if (!METINLER[durum.dil]) durum.dil = ILK_DIL;
+if (!ULKELER[durum.ulke]) durum.ulke = ILK_ULKE;
+if (!(SEHIRLER[durum.ulke] || {})[durum.sehir]) durum.sehir = "";
 let secilenMalzemeler = [];
 let sonUrunAdi = "";
 let sonBarkod = null;
 let sonBilesenler = [];                     // ürünün ambalaj bileşenleri
+let karbonAcik = null;                      // karbon ayrıntısı: null = kendiliğinden, true/false = kullanıcı açtı/kapattı
 let tahminSecim = {};                       // bileşen sırası → seçilen tahmini tip
 let sonUrun = null;
 let aktifEkran = "tara";
@@ -222,6 +238,7 @@ $("yedekDosya").addEventListener("change", async (e) => {
   if (!dosya) return;
   let temiz;
   try {
+    if (dosya.size > 5e6) throw new Error("çok büyük");
     const j = JSON.parse(await dosya.text());
     if (j.uygulama !== "rinascita" || !j.veri) throw new Error("biçim");
     temiz = yedekTemizle(j.veri);
@@ -351,10 +368,10 @@ function ekranCiz(ad) {
 // BARKOD OKUMA
 // =====================================================================
 let dedektor = null;
-function scriptYukle(src) {
+function scriptYukle(src, iz) {
   return new Promise((ok, hata) => {
     const s = document.createElement("script");
-    s.src = src; s.onload = ok; s.onerror = () => hata(new Error("yüklenemedi"));
+    s.src = src; s.integrity = iz; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = () => hata(new Error("yüklenemedi"));
     document.head.appendChild(s);
   });
 }
@@ -376,11 +393,11 @@ async function dedektorHazirla() {
     } catch (e) { /* yedeğe geç */ }
   }
   okumaDurum(t("okuyucuYukleniyor"));
-  if (!window.BarcodeDetectionAPI) await cdnDene(u => scriptYukle(u + OKUYUCU_YOL));
+  if (!window.BarcodeDetectionAPI) await cdnDene(u => scriptYukle(u + OKUYUCU_YOL, OKUYUCU_IZI));
   // Motoru baştan indir: yoksa ilk karede sessizce indirilmeye çalışılır ve
   // başarısız olursa kamera açık göründüğü hâlde hiçbir şey okunmaz.
   const motor = await cdnDene(async u => {
-    const y = await fetch(u + MOTOR_YOL); if (!y.ok) throw new Error("HTTP " + y.status);
+    const y = await fetch(u + MOTOR_YOL, { integrity: MOTOR_IZI }); if (!y.ok) throw new Error("HTTP " + y.status);
     return y.arrayBuffer();
   });
   window.BarcodeDetectionAPI.setZXingModuleOverrides({ wasmBinary: motor });
@@ -762,6 +779,7 @@ async function urunAra(kod) {
             ...(p.packaging_tags || []), p.packaging || ""].filter(Boolean)
     };
     sonBilesenler = bilesenleriCikar(p);
+    sonUrun.kayitli = sonBilesenler.length > 0;   // ambalaj bilgisi kayıttan mı geldi, kullanıcı mı seçecek?
     urunBasligiCiz();
     if (sonBilesenler.length) urunSonucuGoster(); else elleSecimiGoster();
   } catch (e) {
@@ -769,7 +787,23 @@ async function urunAra(kod) {
   }
 }
 
-// Ürün başlığı + bileşen listesi ("Kavanoz: Cam · Cam kutusu")
+// "Hangi kutuya?" cevabı: aynı kutuya giden parçalar tek satırda toplanır
+function kutuCevabiHtml(liste) {
+  const u = ULKELER[durum.ulke], sehir = (SEHIRLER[durum.ulke] || {})[durum.sehir];
+  const renkler = (sehir && sehir.renkler) || u.renkler || {}, gruplar = [];
+  liste.forEach(b => {
+    const kat = kutuKat(b), k = kutuBilgisi(kat);
+    const g = gruplar.find(x => x.metin === k.metin) || (gruplar.push({ metin: k.metin, renk: renkler[kat], parcalar: [] }), gruplar[gruplar.length - 1]);
+    g.parcalar.push(`${sekilAdi(b)}: ${turAdi(b)}${b.adet > 1 ? ` ×${b.adet}` : ""}`);
+  });
+  const notlar = [...new Set(liste.map(b => kutuBilgisi(kutuKat(b)).not).filter(Boolean))];
+  return `<h3 class="kutu-soru">${kacis(t("kutular"))}</h3>
+    <ul class="kutu-cevap">${gruplar.map(g => `<li><span class="kutu-renk"${g.renk ? ` style="background:${g.renk}"` : ""} aria-hidden="true"></span>
+      <div><b>${kacis(g.metin)}</b><small>${g.parcalar.map(kacis).join("<br>")}</small></div></li>`).join("")}</ul>
+    ${notlar.map(n => `<p class="not">${kacis(n)}</p>`).join("")}`;
+}
+
+// Ürün başlığı + kutu cevabı
 function urunBasligiCiz() {
   if (!sonUrun) return;
   if (sonUrun.bulunamadi) {
@@ -778,18 +812,12 @@ function urunBasligiCiz() {
   }
   const p = sonUrun.p;
   sonUrunAdi = p["product_name_" + durum.dil] || p.product_name_tr || p.product_name || sonUrun.kod;
-  const satirlar = sonBilesenler.map(b => {
-    const k = kutuBilgisi(kutuKat(b));
-    return `<li><b>${kacis(sekilAdi(b))}:</b> ${kacis(turAdi(b))}${b.adet > 1 ? ` ×${b.adet}` : ""} · ${kacis(k.metin)}</li>`;
-  }).join("");
   $("sonuc").innerHTML = `
     <div class="urun-baslik">
       ${p.image_front_small_url ? `<img src="${kacis(p.image_front_small_url)}" alt="">` : ""}
-      <div><div class="urun-ad">${kacis(sonUrunAdi)}</div><div class="not">${kacis(p.brands || "")} · ${kacis(sonUrun.kod)}</div></div>
+      <div><div class="urun-ad">${kacis(sonUrunAdi)}</div><div class="not">${[p.brands, sonUrun.kod].filter(Boolean).map(kacis).join(" · ")}</div></div>
     </div>
-    <p class="not" style="margin:12px 0 4px">${kacis(t("bilesenler"))}</p>
-    ${satirlar ? `<ul class="bilesen-liste">${satirlar}</ul>` : `<p class="not">${kacis(t("bilesenYok"))}</p>`}
-    ${[...new Set(sonBilesenler.map(b => kutuBilgisi(kutuKat(b)).not).filter(Boolean))].map(n => `<p class="not">${kacis(n)}</p>`).join("")}
+    ${sonBilesenler.length ? kutuCevabiHtml(sonBilesenler) : `<p class="not">${kacis(t("bilesenYok"))}</p>`}
     ${sonUrun.puan ? `<p>${kacis(t("cevrePuani"))} <b>${kacis(sonUrun.puan.toUpperCase())}</b></p>` : ""}
     ${sonUrun.ham.length ? `<details class="ham"><summary>${kacis(t("hamBilgi"))}</summary><ul>${sonUrun.ham.map(h => `<li>${kacis(h)}</li>`).join("")}</ul></details>` : ""}
     <p class="not">${kacis(t("offKaynak"))}</p>`;
@@ -947,7 +975,7 @@ function altCiz() {
 // =====================================================================
 let urunAdet = 1;
 function urunKartiGoster(kaydir) {
-  if (kaydir) urunAdet = 1;
+  if (kaydir) { urunAdet = 1; karbonAcik = null; }
   const ulke = ULKELER[durum.ulke];
   const katlar = [...new Set(sonBilesenler.map(katOf))];
   secilenMalzemeler = katlar;
@@ -977,6 +1005,8 @@ function urunKartiGoster(kaydir) {
       </div></div>`;
   }).join("");
 
+  // Ağırlık bilinmiyor ama seçilebiliyorsa ayrıntı açık gelir, seçenekler gözden kaçmasın
+  const secimGerek = liste.some((b, i) => !b.g && bilesenVeri(b) && tahminiTipler(sonBilesenler[i]).length);
   const ozetHtml = oz.tamam
     ? `<div class="basari">${kacis(t("toplamUretim", co2Format(oz.uretim)))}<br><b>${kacis(t("toplamFark", co2Format(oz.fark)))}</b>
         ${liste.some(b => b.tahmini) ? `<br><small>(${kacis(t("tahmini"))})</small>` : ""}</div>`
@@ -1002,11 +1032,10 @@ function urunKartiGoster(kaydir) {
   const doa = doaHtml();                     // Türkiye'de genel depozito mesajı yerine DOA kutusu
 
   $("malzemeBilgi").innerHTML = `
+    ${sonUrun && sonUrun.kayitli ? "" : `${kutuCevabiHtml(sonBilesenler)}<hr>`}
     <h3 style="margin-top:0">${kacis(t("karbon"))}</h3>
-    ${bilesenHtml}
     ${ozetHtml}
     ${doa != null ? doa : (depozito ? `<div class="basari">${kacis(t("depozitoUygun"))}</div>` : "")}
-    <hr>${bilgiHtml}${tablo}
     <div class="adet-satir"><span>${kacis(t("adet"))}</span>
       <div class="adet"><button type="button" id="adetEksi" aria-label="−">−</button><output id="adetDeger">${urunAdet}</output><button type="button" id="adetArti" aria-label="+">+</button></div>
     </div>
@@ -1015,11 +1044,15 @@ function urunKartiGoster(kaydir) {
       <button id="karsilastirBtn" class="ikincil" type="button">${kacis(t("karsilastirmayaEkle"))}</button>
     </div>
     <p class="not">${kacis(t("taramaNot"))}</p>
-    <p class="not">${kacis(t("veriKaynak"))} <a href="${KARBON_KAYNAK.url}" target="_blank" rel="noopener">${kacis(KARBON_KAYNAK.ad)}</a>. ${kacis(t("karbonNot"))}</p>
+    <details id="karbonDetay" class="elle"${(karbonAcik ?? secimGerek) ? " open" : ""}><summary>${kacis(t("karbonAyrinti"))}</summary>
+      ${bilesenHtml}${bilgiHtml}${tablo}
+      <p class="not">${kacis(t("veriKaynak"))} <a href="${KARBON_KAYNAK.url}" target="_blank" rel="noopener">${kacis(KARBON_KAYNAK.ad)}</a>. ${kacis(t("karbonNot"))}</p>
+    </details>
     <div class="ikili"><button id="haritaBtn" class="ikincil" type="button">${kacis(t("haritaBtn"))}</button>
       <button id="paylasBtn" class="ikincil" type="button">${kacis(t("paylas"))}</button></div>
     ${sonUrun && sonUrun.p ? `<button id="altBtn" class="ikincil" type="button" style="margin-top:8px">${kacis(t("altBtn"))}</button><div id="altSonuc"></div>` : ""}`;
   goster("malzemeBilgi");
+  $("karbonDetay").querySelector("summary").addEventListener("click", () => { karbonAcik = !$("karbonDetay").open; });
   if ($("altBtn")) { $("altBtn").addEventListener("click", alternatifBul); altCiz(); }
 
   sonBilesenler.forEach((_, i) => document.querySelectorAll(`input[name="tip${i}"]`).forEach(r =>
@@ -1035,7 +1068,7 @@ function urunKartiGoster(kaydir) {
   $("haritaBtn").addEventListener("click", haritaAc);
   $("paylasBtn").addEventListener("click", () => paylas(t("paylasUrun", sonUrunAdi || turAdi(sonBilesenler[0]),
     sonBilesenler.map(b => `• ${sekilAdi(b)} (${turAdi(b)}): ${kutuBilgisi(kutuKat(b)).metin}`).join("\n"))));
-  if (kaydir) $("malzemeBilgi").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (kaydir) $(sonUrun && sonUrun.kayitli ? "sonuc" : "malzemeBilgi").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // Kayıtlı kalem (çanta/karşılaştır/geçmiş) yardımcıları — eski sürüm kayıtlarını da okur
@@ -1208,7 +1241,7 @@ async function noktalariGetir(merkez, yaricap, limit = 300) {
   if (!yanit.ok) throw new Error("HTTP " + yanit.status);
   return (await yanit.json()).elements.map(el => ({
     lat: el.lat ?? el.center?.lat, lon: el.lon ?? el.center?.lon, tags: el.tags || {}
-  })).filter(x => x.lat != null && x.lon != null);
+  })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
 }
 const konumAl = () => new Promise((ok, hata) => {
   if (!navigator.geolocation) { hata(new Error("yok")); return; }
@@ -1342,9 +1375,9 @@ function ogrenCiz() {
   $("ogren").innerHTML = `
     <div class="kart"><h2>${kacis(t("ogrenBaslik"))} <span class="not">${bulunan}/${DERSLER.length}</span></h2><p class="not">${kacis(t("ogrenAlt"))}</p></div>
     ${raporHtml()}
-    ${DERSLER.map(d => durum.bilgiler.includes(d.id)
-      ? `<div class="kart ders"><h3>${kacis(ml(d.baslik))}</h3><p>${kacis(ml(d.metin))}</p></div>`
-      : `<div class="kart ders kilitli-kart"><p class="not">${kacis(t("kilitli"))}</p></div>`).join("")}`;
+    ${DERSLER.filter(d => durum.bilgiler.includes(d.id)).map(d => `<div class="kart ders"><h3>${kacis(ml(d.baslik))}</h3><p>${kacis(ml(d.metin))}</p></div>`).join("")}
+    ${bulunan < DERSLER.length ? `<div class="kart"><h3>${kacis(t("bekleyenKartlar", DERSLER.length - bulunan))}</h3><p class="not">${kacis(t("bekleyenAlt"))}</p>
+      <ul class="kilitli-liste">${DERSLER.filter(d => !durum.bilgiler.includes(d.id)).map(d => `<li><span aria-hidden="true">🔒</span>${kacis(ml(d.baslik))}</li>`).join("")}</ul></div>` : ""}`;
   $("ogrAc").addEventListener("click", () => ogrModuAyarla(!durum.ogrModu));
   if ($("raporIndir")) $("raporIndir").addEventListener("click", () => dosyaIndir(`rinascita-ogrenme-${bugun()}.csv`,
     "\ufeff" + ["tarih;ulke;malzeme;dogru", ...durum.tahminler.map(x => [new Date(x.t).toISOString(), x.u, x.k, x.d ? 1 : 0].join(";"))].join("\r\n"), "text/csv"));

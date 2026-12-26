@@ -6,6 +6,8 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<!-- Güvenlik: sayfa yalnızca burada yazan sitelerle konuşabilir; gömülü kod çalışmaz. Yeni bir dış adres eklersen buraya da yaz. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://unpkg.com/leaflet@1.9.4/ https://unpkg.com/barcode-detector@2.2.5/ https://cdn.jsdelivr.net/npm/barcode-detector@2.2.5/; style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/; img-src 'self' data: blob: https://*.openfoodfacts.org https://tile.openstreetmap.org; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://overpass-api.de https://cdn.jsdelivr.net https://unpkg.com; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rinascita</title>
 <meta name="author" content="Nuri Oğulcan Yüksel">
@@ -20,10 +22,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=19">
 <!-- Harita kütüphanesi. Barkod okuyucu gerektiğinde app.js tarafından yüklenir. -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 </head>
 <body>
 
@@ -163,8 +165,8 @@
     <span data-i18n="sekmeUlke"></span></button>
 </nav>
 
-<script src="data.js?v=17"></script>
-<script src="diller.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="data.js?v=19"></script>
+<script src="diller.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

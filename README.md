@@ -47,6 +47,12 @@ Plain HTML, CSS and JavaScript with no framework and no server. It is a progress
 | `diller.js` | German and Spanish |
 | `sw.js` | Offline cache |
 
+The checks in `testler/` open the app in a real browser. They read a barcode through a simulated camera, try hostile product data and damaged backups, and check all five languages, dark mode and offline use:
+
+```
+pip install playwright pillow && python3 testler/testler.py
+```
+
 To run it locally, serve the folder (for example `python3 -m http.server`) and open `index.html`.
 
 ## About

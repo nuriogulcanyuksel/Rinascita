@@ -6,9 +6,9 @@
 // uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
 // Kodu güncellediğinde SURUM değerini VE index.html ile aşağıdaki ?v= sayılarını birlikte artır;
 // yoksa tarayıcı yeni sayfayı eski kodlarla karıştırabilir.
-const SURUM = "rinascita-v17";
+const SURUM = "rinascita-v19";
 const UYGULAMA_DOSYALARI = [
-  "./", "./index.html", "./style.css?v=17", "./app.js?v=17", "./data.js?v=17", "./diller.js?v=17", "./manifest.webmanifest",
+  "./", "./index.html", "./style.css?v=19", "./app.js?v=19", "./data.js?v=19", "./diller.js?v=19", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
 ];
 const KUTUPHANELER = [
