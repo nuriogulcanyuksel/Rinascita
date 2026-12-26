@@ -4,10 +4,11 @@
 // =====================================================================
 // Rinascita service worker: uygulama dosyalarını önbelleğe alır, böylece
 // uygulama ana ekrandan hızlı açılır ve internetsiz de arayüz görünür.
-// Kodu güncellediğinde SURUM değerini artır (ör. rinascita-v4), yoksa eski dosyalar kalır.
-const SURUM = "rinascita-v13";
+// Kodu güncellediğinde SURUM değerini VE index.html ile aşağıdaki ?v= sayılarını birlikte artır;
+// yoksa tarayıcı yeni sayfayı eski kodlarla karıştırabilir.
+const SURUM = "rinascita-v14";
 const UYGULAMA_DOSYALARI = [
-  "./", "./index.html", "./style.css", "./app.js", "./data.js", "./diller.js", "./manifest.webmanifest",
+  "./", "./index.html", "./style.css?v=14", "./app.js?v=14", "./data.js?v=14", "./diller.js?v=14", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
 ];
 const KUTUPHANELER = [
