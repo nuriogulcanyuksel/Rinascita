@@ -38,7 +38,9 @@ const durum = {
   rozetler: depo.oku("rozetler", []),
   puan: depo.oku("puan", 0),
   canta: depo.oku("canta", []),             // {id, ad, b, m, v, g, gt, adet}
-  karsilastir: depo.oku("karsilastir", [])
+  karsilastir: depo.oku("karsilastir", []),
+  ogrModu: depo.oku("ogrModu", false),      // Öğrenme modu: isteğe bağlı, varsayılan kapalı
+  tahminler: depo.oku("tahminler", [])      // {t, u: ülke, k: malzeme, d: doğru mu}
 };
 let secilenMalzemeler = [];
 let sonUrunAdi = "";
@@ -52,14 +54,14 @@ let altVeri = null;                         // alternatif arama sonucu
 
 // ---------------- Yardımcılar ----------------
 function t(anahtar, ...args) {
-  const v = (METINLER[durum.dil] && METINLER[durum.dil][anahtar]) ?? METINLER.tr[anahtar] ?? anahtar;
+  const v = (METINLER[durum.dil] && METINLER[durum.dil][anahtar]) ?? METINLER.en[anahtar] ?? METINLER.tr[anahtar] ?? anahtar;
   return typeof v === "function" ? v(...args) : v;
 }
-function ml(obj) { return obj ? (obj[durum.dil] ?? obj.tr ?? "") : ""; }
+function ml(obj) { return obj ? (obj[durum.dil] ?? obj.en ?? obj.tr ?? "") : ""; }
 function kacis(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-const yerel = () => ({ tr: "tr-TR", en: "en-GB", it: "it-IT" }[durum.dil]);
+const yerel = () => ({ tr: "tr-TR", en: "en-GB", it: "it-IT", de: "de-DE", es: "es-ES" }[durum.dil]);
 const sayi = (x, b = 1) => x.toLocaleString(yerel(), { maximumFractionDigits: b });
 const kgFormat = (kgTon) => (kgTon / 1000).toLocaleString(yerel(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const co2Format = (g) => g >= 1000 ? sayi(g / 1000, 2) + " kg" : sayi(g, 1) + " g";
@@ -99,6 +101,8 @@ function dilUygula() {
   if (!$("elleSecim").classList.contains("gizli")) elleSecimiGoster();
   karsilastirCiz();
   sembolleriCiz();
+  digerCiz();
+  tahminGizle();
   bantGuncelle();
   if (aktifEkran !== "tara") ekranCiz(aktifEkran);
 }
@@ -125,14 +129,14 @@ function sehirSecenekleriniDoldur() {
 function sehirDegisti(deger) {
   durum.sehir = deger; depo.yaz("sehir", deger);
   $("sehirSecimTara").value = deger;
-  urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
+  tahminGizle(); digerCiz(); urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
   if (aktifEkran === "ulke") ulkeCiz();
 }
 $("sehirSecimTara").addEventListener("change", (e) => sehirDegisti(e.target.value));
 $("ulkeSecimTara").addEventListener("change", (e) => {
   durum.ulke = e.target.value; durum.sehir = ""; depo.yaz("ulke", durum.ulke); depo.yaz("sehir", "");
   sehirSecenekleriniDoldur();
-  urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
+  tahminGizle(); digerCiz(); urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
   karsilastirCiz();
 });
 
@@ -151,9 +155,168 @@ function temaListeCiz() {
     $("temaListe").querySelectorAll("button").forEach(d => d.setAttribute("aria-pressed", String(d === b)));
   }));
 }
-$("temaBtn").addEventListener("click", () => { temaListeCiz(); $("temaKutu").showModal(); });
-$("temaKapat").addEventListener("click", () => $("temaKutu").close());
-$("temaKutu").addEventListener("click", (e) => { if (e.target === $("temaKutu")) $("temaKutu").close(); });
+
+// ---------------- Ayarlar, yedek, hakkında, tanıtım ----------------
+const disaTiklaKapat = (id) => $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); });
+["ayarKutu", "hakkindaKutu", "tanitimKutu"].forEach(disaTiklaKapat);
+$("ayarBtn").addEventListener("click", () => {
+  temaListeCiz(); $("ogrModuKutu").checked = durum.ogrModu;
+  $("hataBildir").href = PROJE.depo + "/issues/new?title=" + encodeURIComponent("Hata / Problem: ");
+  $("ayarKutu").showModal();
+});
+$("ayarKapat").addEventListener("click", () => $("ayarKutu").close());
+function ogrModuAyarla(acik) {
+  durum.ogrModu = acik; depo.yaz("ogrModu", acik);
+  if (!acik) tahminGizle();
+  if (aktifEkran === "ogren") ogrenCiz();
+}
+$("ogrModuKutu").addEventListener("change", (e) => ogrModuAyarla(e.target.checked));
+
+function dosyaIndir(ad, icerik, tur) {
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([icerik], { type: tur }));
+  a.href = url; a.download = ad; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const bugun = () => { const d = new Date(), i = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}-${i(d.getMonth() + 1)}-${i(d.getDate())}`; };
+// Yedekteki anahtarlar: depodaki ad → durum'daki ad
+const YEDEK_ALANLARI = { kayitlar: "kayitlar", bilgiler: "bilgiler", ulkeler: "gorulenUlkeler", rozetler: "rozetler", puan: "puan", canta: "canta",
+  karsilastir: "karsilastir", tahminler: "tahminler", ogrModu: "ogrModu", tema: "tema", dil: "dil", ulke: "ulke", sehir: "sehir" };
+$("yedekIndir").addEventListener("click", () => {
+  const veri = Object.fromEntries(Object.entries(YEDEK_ALANLARI).map(([a, d]) => [a, durum[d]]));
+  dosyaIndir(`rinascita-yedek-${bugun()}.json`, JSON.stringify({ uygulama: "rinascita", bicim: 1, tarih: new Date().toISOString(), veri }, null, 1), "application/json");
+});
+// Yedek dosyası dışarıdan gelir: yalnızca beklenen biçimdeki alanlar alınır
+function yedekTemizle(v) {
+  const dizi = (x) => Array.isArray(x) ? x : [], sayiMi = (x) => typeof x === "number" && isFinite(x) && x >= 0;
+  const metin = (x) => typeof x === "string" ? x.slice(0, 300) : null, kimlik = (l, liste) => dizi(l).filter(x => liste.includes(x));
+  const bilesen = (l) => dizi(l).filter(b => b && MALZEME_TURLERI[b.tur]).slice(0, 30)
+    .map(b => ({ sekil: SEKILLER[b.sekil] ? b.sekil : null, tur: b.tur, g: sayiMi(b.g) && b.g > 0 ? b.g : null, adet: sayiMi(b.adet) && b.adet > 0 ? b.adet : 1, tahmini: !!b.tahmini }));
+  const kalem = (x) => ({ ad: metin(x.ad) || "", b: metin(x.b), bl: x.bl ? bilesen(x.bl) : undefined, v: metin(x.v) || undefined, g: sayiMi(x.g) ? x.g : undefined });
+  const adet = (x) => sayiMi(x) && x >= 1 ? Math.floor(x) : 1;
+  return {
+    kayitlar: dizi(v.kayitlar).filter(k => k && sayiMi(k.t)).slice(0, 1000).map(k => ({ ...kalem(k), t: k.t, m: MALZEMELER[k.m] ? k.m : null,
+      ms: k.ms ? kimlik(k.ms, Object.keys(MALZEMELER)) : undefined, adet: adet(k.adet), co2: sayiMi(k.co2) ? k.co2 : 0, p: sayiMi(k.p) ? k.p : 0, iade: !!k.iade, dg: !!k.dg })),
+    bilgiler: kimlik(v.bilgiler, DERSLER.map(d => d.id)), ulkeler: kimlik(v.ulkeler, Object.keys(ULKELER)), rozetler: kimlik(v.rozetler, ROZETLER.map(r => r.id)),
+    puan: sayiMi(v.puan) ? Math.floor(v.puan) : 0,
+    canta: dizi(v.canta).filter(Boolean).map((x, i) => ({ ...kalem(x), adet: adet(x.adet), id: Date.now() + i })),
+    karsilastir: dizi(v.karsilastir).filter(Boolean).slice(0, 3).map(kalem),
+    tahminler: dizi(v.tahminler).filter(x => x && sayiMi(x.t) && MALZEMELER[x.k] && ULKELER[x.u]).map(x => ({ t: x.t, u: x.u, k: x.k, d: !!x.d })),
+    ogrModu: v.ogrModu === true, tema: TEMALAR.some(x => x.id === v.tema) ? v.tema : "yaprak", dil: METINLER[v.dil] ? v.dil : durum.dil,
+    ulke: ULKELER[v.ulke] ? v.ulke : durum.ulke, sehir: (SEHIRLER[v.ulke] || {})[v.sehir] ? v.sehir : ""
+  };
+}
+$("yedekYukle").addEventListener("click", () => $("yedekDosya").click());
+$("yedekDosya").addEventListener("change", async (e) => {
+  const dosya = e.target.files[0]; e.target.value = "";
+  if (!dosya) return;
+  let temiz;
+  try {
+    const j = JSON.parse(await dosya.text());
+    if (j.uygulama !== "rinascita" || !j.veri) throw new Error("biçim");
+    temiz = yedekTemizle(j.veri);
+  } catch (x) { toast(t("yedekHata")); return; }
+  if (!window.confirm(t("yedekOnay"))) return;
+  Object.entries(YEDEK_ALANLARI).forEach(([a, d]) => { durum[d] = temiz[a]; depo.yaz(a, temiz[a]); });
+  $("ayarKutu").close(); dogrulama = null;
+  cantaSayacGuncelle(); temaUygula(); dilUygula(); ekranAc("cuzdan"); toast(t("yedekTamam"));
+});
+
+$("hakkindaBtn").addEventListener("click", () => {
+  $("hakkindaIc").innerHTML = `<h2>${kacis(t("hakkinda"))}</h2>${t("hakkindaMetin", PROJE.yapan).map(([b, m]) => `<h3>${kacis(b)}</h3><p>${kacis(m)}</p>`).join("")}
+    <p class="not">© 2026 ${kacis(PROJE.yapan)} · <a href="${PROJE.depo}" target="_blank" rel="noopener">GitHub</a></p>`;
+  $("ayarKutu").close(); $("hakkindaKutu").showModal(); $("hakkindaKutu").scrollTop = 0;
+});
+$("hakkindaKapat").addEventListener("click", () => $("hakkindaKutu").close());
+
+function tanitimGoster(i = 0) {
+  const l = t("tanitim"), [emoji, baslik, metin] = l[i], son = i === l.length - 1;
+  $("tanitimIc").innerHTML = `<div class="emoji" aria-hidden="true">${emoji}</div><h2>${kacis(baslik)}</h2><p>${kacis(metin)}</p>
+    <div class="noktalar" aria-hidden="true">${l.map((_, n) => `<i class="${n === i ? "dolu" : ""}"></i>`).join("")}</div>
+    <button id="tanIleri" class="birincil" type="button">${kacis(t(son ? "basla" : "ileri"))}</button>
+    ${son ? "" : `<button id="tanAtla" class="ikincil" type="button">${kacis(t("atla"))}</button>`}`;
+  $("tanIleri").addEventListener("click", () => son ? $("tanitimKutu").close() : tanitimGoster(i + 1));
+  if (!son) $("tanAtla").addEventListener("click", () => $("tanitimKutu").close());
+  if (!$("tanitimKutu").open) $("tanitimKutu").showModal();
+  $("tanIleri").focus();
+}
+$("tanitimKutu").addEventListener("close", () => depo.yaz("tanitim", true));
+$("tanitimBtn").addEventListener("click", () => { $("ayarKutu").close(); tanitimGoster(); });
+
+// ---------------- Paylaş ----------------
+async function paylas(metin) {
+  const veri = { title: "Rinascita", text: metin, url: PROJE.site };
+  if (navigator.share) { try { await navigator.share(veri); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(`${metin} ${PROJE.site}`); toast(t("kopyalandi")); } catch (e) {}
+}
+
+// ---------------- Ambalaj dışı atıklar ----------------
+function digerHtml() {
+  const sehir = (SEHIRLER[durum.ulke] || {})[durum.sehir];
+  return DIGER_ATIKLAR.map(x => {
+    const sk = sehir && sehir.diger && sehir.diger[x.id], k = sk || (DIGER_KURALLAR[durum.ulke] || {})[x.id];
+    return `<div class="diger-satir"><span aria-hidden="true">${x.emoji}</span><div><b>${kacis(ml(x.ad))}</b><br>
+      ${k ? `${kacis(ml(k))} <a href="${kacis(k.source)}" target="_blank" rel="noopener">${kacis(t("kaynak"))}</a>` : kacis(t("digerYok"))}
+      <small>${sk ? kacis(t("sehirKurali", ml(sehir.ad))) + " · " : ""}${kacis(ml(x.uyari))}</small></div></div>`;
+  }).join("");
+}
+function digerCiz() { $("digerListe").innerHTML = digerHtml(); }
+
+// ---------------- Öğrenme modu (isteğe bağlı) ----------------
+// Taranan ürünün ana parçası için önce tahmin istenir, sonra normal sonuç gösterilir.
+function tahminGizle() {
+  if ($("tahminKart").classList.contains("gizli")) return;
+  gizle("tahminKart"); $("tahminKart").innerHTML = "";
+  if (sonUrun) goster("sonuc");
+}
+// Aynı kutuya giden malzemeler tek seçenek olur (kutu rengine, yoksa metnine göre)
+function kutuSecenekleri() {
+  const u = ULKELER[durum.ulke], sehir = (SEHIRLER[durum.ulke] || {})[durum.sehir], renkler = (sehir && sehir.renkler) || u.renkler, grup = {};
+  Object.keys(MALZEMELER).filter(k => sehir || !(u.belirsiz || []).includes(k)).forEach(k => {
+    const a = renkler ? renkler[k] : kutuBilgisi(k).metin; (grup[a] = grup[a] || []).push(k);
+  });
+  return Object.values(grup).map(l => ({ katlar: l, metin: kutuBilgisi(l[0]).metin }));
+}
+function tahminSor(sonra) {
+  const b = [...sonBilesenler].sort((x, y) => (y.g || 0) * y.adet - (x.g || 0) * x.adet)[0];
+  const secenekler = kutuSecenekleri(), kat = kutuKat(b), dogru = secenekler.find(x => x.katlar.includes(kat));
+  if (!dogru || secenekler.length < 2) { sonra(); return; }
+  gizle("sonuc");
+  const parca = `${sekilAdi(b)}: ${turAdi(b)}`, bitir = () => { tahminGizle(); sonra(); };
+  $("tahminKart").innerHTML = `<p class="not" style="margin-top:0">${kacis(t("ogrModu"))}${sonUrunAdi ? " · " + kacis(sonUrunAdi) : ""}</p>
+    <h3>${kacis(t("ogrSoru", parca))}</h3>
+    <div class="tahmin-sec">${secenekler.map((x, i) => `<button class="ikincil" type="button" data-i="${i}">${kacis(x.metin)}</button>`).join("")}</div>
+    <button id="tahminGec" class="metin" type="button">${kacis(t("ogrGec"))}</button>`;
+  goster("tahminKart");
+  $("tahminGec").addEventListener("click", bitir);
+  $("tahminKart").querySelectorAll("[data-i]").forEach(btn => btn.addEventListener("click", () => {
+    const d = secenekler[+btn.dataset.i] === dogru;
+    durum.tahminler.push({ t: Date.now(), u: durum.ulke, k: katOf(b), d }); durum.tahminler = durum.tahminler.slice(-2000);
+    depo.yaz("tahminler", durum.tahminler);
+    $("tahminKart").innerHTML = `<div class="${d ? "basari" : "uyari"}" role="status"><b>${kacis(d ? t("ogrDogru") : t("ogrYanlis", kutuBilgisi(kat).metin))}</b><br>
+      ${kacis(parca)} · ${kacis(kutuBilgisi(kat).metin)}<br>${kacis(ml(MALZEMELER[katOf(b)].bilgi))}</div>`;
+    sonra();
+    if (sonUrun) goster("sonuc");
+    $("tahminKart").scrollIntoView({ block: "center" });
+  }));
+  $("tahminKart").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+// Yeni taranan ürün: öğrenme modu açıksa önce tahmin
+function urunSonucuGoster() {
+  if (durum.ogrModu) tahminSor(() => urunKartiGoster(!durum.ogrModu)); else urunKartiGoster(true);
+}
+const yuzde = (l) => Math.round(l.filter(x => x.d).length / l.length * 100);
+function raporHtml() {
+  const l = durum.tahminler;
+  if (!durum.ogrModu && !l.length) return `<div class="kart"><h3>${kacis(t("ogrModu"))}</h3><p class="not">${kacis(t("ogrModuAlt"))}</p>
+    <button id="ogrAc" class="ikincil" type="button">${kacis(t("ac"))}</button></div>`;
+  const satir = Object.keys(MALZEMELER).map(k => { const m = l.filter(x => x.k === k); return m.length ? `<div class="cubuk-satir"><span>${kacis(ml(MALZEMELER[k].ad))}</span>
+      <div class="cubuk"><i style="width:${yuzde(m)}%"></i></div><span>${m.filter(x => x.d).length}/${m.length}</span></div>` : ""; }).join("");
+  return `<div class="kart"><h3>${kacis(t("raporBaslik"))}</h3>
+    ${l.length ? `<p><b>${kacis(t("raporOzet", l.filter(x => x.d).length, l.length))}</b></p>${satir}
+      ${l.length >= 20 ? `<p>${kacis(t("raporGelisim", yuzde(l.slice(0, 10)), yuzde(l.slice(-10))))}</p>` : ""}
+      <button id="raporIndir" class="ikincil" type="button">${kacis(t("raporIndir"))}</button>` : `<p class="not">${kacis(t("raporBos"))}</p>`}
+    <button id="ogrAc" class="ikincil" type="button">${kacis(t("ogrModu"))}: ${kacis(t(durum.ogrModu ? "kapatMod" : "ac"))}</button></div>`;
+}
 
 // ---------------- Sekmeler ----------------
 document.querySelectorAll(".alt-menu button").forEach(b => b.addEventListener("click", () => ekranAc(b.dataset.ekran)));
@@ -529,6 +692,8 @@ function karbonOzeti(liste) {
 }
 
 // Bir kategori için atık kutusu bilgisi (şehir kuralı > ülke kuralı)
+// Bileşenin gittiği kutunun kategorisi (ör. içecek kartonu DE/ES'te sarı kutuya gider)
+function kutuKat(b) { return (ULKELER[durum.ulke].turKutu || {})[b.tur] || katOf(b); }
 function kutuBilgisi(kat, ulkeKodu = durum.ulke, sehirId = durum.sehir) {
   const u = ULKELER[ulkeKodu];
   const sehir = sehirId && SEHIRLER[ulkeKodu] && SEHIRLER[ulkeKodu][sehirId];
@@ -541,11 +706,11 @@ function kutuBilgisi(kat, ulkeKodu = durum.ulke, sehirId = durum.sehir) {
 }
 
 async function urunAra(kod) {
-  gizle("elleSecim"); gizle("malzemeBilgi"); gizle("haritaKart");
+  gizle("elleSecim"); gizle("malzemeBilgi"); gizle("haritaKart"); gizle("tahminKart");
   secilenMalzemeler = []; sonBilesenler = []; tahminSecim = {}; sonUrun = null; altVeri = null;
   goster("sonuc");
   $("sonuc").innerHTML = `<p class="durum">${kacis(t("aranıyor"))} ${kacis(kod)}</p>`;
-  const alanlar = "product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,packaging_tags,packaging,image_front_small_url,ecoscore_grade,environmental_score_grade,categories_hierarchy,product_quantity,product_quantity_unit,quantity";
+  const alanlar = "product_name,product_name_tr,product_name_en,product_name_it,product_name_de,product_name_es,brands,packagings,packaging_tags,packaging,image_front_small_url,ecoscore_grade,environmental_score_grade,categories_hierarchy,product_quantity,product_quantity_unit,quantity";
   try {
     const yanit = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kod)}.json?fields=${alanlar}`);
     const veri = await yanit.json();
@@ -565,7 +730,7 @@ async function urunAra(kod) {
     };
     sonBilesenler = bilesenleriCikar(p);
     urunBasligiCiz();
-    if (sonBilesenler.length) urunKartiGoster(true); else elleSecimiGoster();
+    if (sonBilesenler.length) urunSonucuGoster(); else elleSecimiGoster();
   } catch (e) {
     $("sonuc").innerHTML = `<p class="durum hata">${kacis(t("baglantiHata"))}</p>`;
   }
@@ -581,7 +746,7 @@ function urunBasligiCiz() {
   const p = sonUrun.p;
   sonUrunAdi = p["product_name_" + durum.dil] || p.product_name_tr || p.product_name || sonUrun.kod;
   const satirlar = sonBilesenler.map(b => {
-    const k = kutuBilgisi(katOf(b));
+    const k = kutuBilgisi(kutuKat(b));
     return `<li><b>${kacis(sekilAdi(b))}:</b> ${kacis(turAdi(b))}${b.adet > 1 ? ` ×${b.adet}` : ""} · ${kacis(k.metin)}</li>`;
   }).join("");
   $("sonuc").innerHTML = `
@@ -591,7 +756,7 @@ function urunBasligiCiz() {
     </div>
     <p class="not" style="margin:12px 0 4px">${kacis(t("bilesenler"))}</p>
     ${satirlar ? `<ul class="bilesen-liste">${satirlar}</ul>` : `<p class="not">${kacis(t("bilesenYok"))}</p>`}
-    ${[...new Set(sonBilesenler.map(b => kutuBilgisi(katOf(b)).not).filter(Boolean))].map(n => `<p class="not">${kacis(n)}</p>`).join("")}
+    ${[...new Set(sonBilesenler.map(b => kutuBilgisi(kutuKat(b)).not).filter(Boolean))].map(n => `<p class="not">${kacis(n)}</p>`).join("")}
     ${sonUrun.puan ? `<p>${kacis(t("cevrePuani"))} <b>${kacis(sonUrun.puan.toUpperCase())}</b></p>` : ""}
     ${sonUrun.ham.length ? `<details class="ham"><summary>${kacis(t("hamBilgi"))}</summary><ul>${sonUrun.ham.map(h => `<li>${kacis(h)}</li>`).join("")}</ul></details>` : ""}
     <p class="not">${kacis(t("offKaynak"))}</p>`;
@@ -630,8 +795,8 @@ function sembolSec(tur) {
   // Bulunamayan bir barkod okutulduysa o barkod korunur; yoksa ürün bilgisi temizlenir
   if (!(sonUrun && sonUrun.bulunamadi)) { sonUrun = null; sonUrunAdi = ""; sonBarkod = null; altVeri = null; gizle("sonuc"); }
   sonBilesenler = [{ sekil: null, tur, g: null, adet: 1 }]; tahminSecim = {};
-  $("sembolDetay").open = false;
-  urunKartiGoster(true);
+  $("sembolDetay").open = false; gizle("malzemeBilgi"); gizle("tahminKart");
+  urunSonucuGoster();
 }
 
 // ---------- Türkiye DOA ----------
@@ -643,7 +808,7 @@ function doaHtml() {
   const disinda = m && m.u === "ml" && (m.q < DOA.enAzMl || m.q > DOA.enFazlaMl);
   return `<div class="doa-kutu"><b>${kacis(t("doaBaslik"))}</b>${kacis(t("doaMetin"))}
     ${disinda ? `<p class="not" style="margin:6px 0 0">${kacis(t("doaHacimDisi"))}</p>` : ""}
-    <p class="not" style="margin:6px 0">${kacis(t("doaLogoYok", kutuBilgisi(katOf(b)).metin))}</p>
+    <p class="not" style="margin:6px 0">${kacis(t("doaLogoYok", kutuBilgisi(kutuKat(b)).metin))}</p>
     <a href="${DOA.nereye}" target="_blank" rel="noopener">${kacis(t("doaNereye"))}</a>
     <a href="${DOA.yardim}" target="_blank" rel="noopener">${kacis(t("doaYardim"))}</a></div>`;
 }
@@ -681,7 +846,7 @@ async function alternatifBul() {
   const kat = (p.categories_hierarchy || []).filter(k => /^[a-z]{2}:[^"\\]+$/.test(k));
   if (!kat.length) { altVeri = { kod, hata: t("altKategoriYok") }; altCiz(); return; }
   altVeri = { kod, yukleniyor: true }; altCiz();
-  const alanlar = "code,product_name,product_name_tr,product_name_en,product_name_it,brands,packagings,product_quantity,product_quantity_unit,quantity";
+  const alanlar = "code,product_name,product_name_tr,product_name_en,product_name_it,product_name_de,product_name_es,brands,packagings,product_quantity,product_quantity_unit,quantity";
   // Ambalaj ağırlığı kayıtlı ürünler, en çok taranandan başlayarak. (Eski /api/v2/search sık sık 503 veriyor.)
   const ara = async (k) => {
     const y = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(`categories:"${k}" AND misc_tags:"en:packagings-with-weights"`)}&fields=${alanlar}&page_size=100&sort_by=-unique_scans_n`);
@@ -814,7 +979,8 @@ function urunKartiGoster(kaydir) {
     </div>
     <p class="not">${kacis(t("taramaNot"))}</p>
     <p class="not">${kacis(t("veriKaynak"))} <a href="${KARBON_KAYNAK.url}" target="_blank" rel="noopener">${kacis(KARBON_KAYNAK.ad)}</a>. ${kacis(t("karbonNot"))}</p>
-    <button id="haritaBtn" class="ikincil" type="button">${kacis(t("haritaBtn"))}</button>
+    <div class="ikili"><button id="haritaBtn" class="ikincil" type="button">${kacis(t("haritaBtn"))}</button>
+      <button id="paylasBtn" class="ikincil" type="button">${kacis(t("paylas"))}</button></div>
     ${sonUrun && sonUrun.p ? `<button id="altBtn" class="ikincil" type="button" style="margin-top:8px">${kacis(t("altBtn"))}</button><div id="altSonuc"></div>` : ""}`;
   goster("malzemeBilgi");
   if ($("altBtn")) { $("altBtn").addEventListener("click", alternatifBul); altCiz(); }
@@ -830,6 +996,8 @@ function urunKartiGoster(kaydir) {
   $("cantayaBtn").addEventListener("click", () => cantayaEkle(kalem(), urunAdet));
   $("karsilastirBtn").addEventListener("click", () => karsilastirmayaEkle(kalem()));
   $("haritaBtn").addEventListener("click", haritaAc);
+  $("paylasBtn").addEventListener("click", () => paylas(t("paylasUrun", sonUrunAdi || turAdi(sonBilesenler[0]),
+    sonBilesenler.map(b => `• ${sekilAdi(b)} (${turAdi(b)}): ${kutuBilgisi(kutuKat(b)).metin}`).join("\n"))));
   if (kaydir) $("malzemeBilgi").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -1118,7 +1286,7 @@ function canliGoster(malzeme, co2, puan, dogrulandi) {
       <div class="canli-emoji" aria-hidden="true">${canli.emoji}</div>
       <div class="balon">
         <p id="canliBaslik" class="canli-ad">${kacis(t("canliDiyor", ml(canli.ad)))}</p>
-        <p class="tesekkur">${kacis(rastgele(TESEKKURLER[durum.dil] || TESEKKURLER.tr))}</p>
+        <p class="tesekkur">${kacis(rastgele(TESEKKURLER[durum.dil] || TESEKKURLER.en))}</p>
         ${co2 ? `<p>${kacis(t("bufark", co2Format(co2)))}</p>` : ""}
         ${puan ? `<p class="puan-rozet">${kacis(t("puanKazandin", puan))}</p>` : (dogrulandi ? "" : `<p class="not">${kacis(t("dogrulanmadiNot"))}</p>`)}
         <div class="bilgi-kutu"><b>${kacis(t("biliyorMuydun"))} ${kacis(ml(bilgi.baslik))}</b><p>${kacis(ml(bilgi.metin))}</p></div>
@@ -1136,9 +1304,13 @@ function ogrenCiz() {
   const bulunan = DERSLER.filter(d => durum.bilgiler.includes(d.id)).length;
   $("ogren").innerHTML = `
     <div class="kart"><h2>${kacis(t("ogrenBaslik"))} <span class="not">${bulunan}/${DERSLER.length}</span></h2><p class="not">${kacis(t("ogrenAlt"))}</p></div>
+    ${raporHtml()}
     ${DERSLER.map(d => durum.bilgiler.includes(d.id)
       ? `<div class="kart ders"><h3>${kacis(ml(d.baslik))}</h3><p>${kacis(ml(d.metin))}</p></div>`
       : `<div class="kart ders kilitli-kart"><p class="not">${kacis(t("kilitli"))}</p></div>`).join("")}`;
+  $("ogrAc").addEventListener("click", () => ogrModuAyarla(!durum.ogrModu));
+  if ($("raporIndir")) $("raporIndir").addEventListener("click", () => dosyaIndir(`rinascita-ogrenme-${bugun()}.csv`,
+    "\ufeff" + ["tarih;ulke;malzeme;dogru", ...durum.tahminler.map(x => [new Date(x.t).toISOString(), x.u, x.k, x.d ? 1 : 0].join(";"))].join("\r\n"), "text/csv"));
 }
 
 // =====================================================================
@@ -1173,6 +1345,7 @@ function cuzdanCiz() {
         <div><b>${durum.puan}</b><small>${kacis(t("puan"))}</small></div>
         <div><b>${seri}</b><small>${kacis(t("seri"))} (${kacis(t("gun"))})</small></div>
       </div>
+      ${durum.kayitlar.length ? `<button id="cuzdanPaylas" class="ikincil" type="button">${kacis(t("paylas"))}</button>` : ""}
     </div>
     <div class="kart">
       <h3>${kacis(t("buHafta"))}</h3>
@@ -1197,11 +1370,12 @@ function cuzdanCiz() {
         <div class="satir"><button id="sifirlaEvet" type="button">${kacis(t("evet"))}</button><button id="sifirlaHayir" class="ikincil" type="button">${kacis(t("vazgec"))}</button></div>
       </div>
     </div>`;
+  if ($("cuzdanPaylas")) $("cuzdanPaylas").addEventListener("click", () => paylas(t("paylasCuzdan", co2Format(toplamCo2()), durum.puan, adetTop(durum.kayitlar))));
   $("sifirlaBtn").addEventListener("click", () => goster("sifirlaOnay"));
   $("sifirlaHayir").addEventListener("click", () => gizle("sifirlaOnay"));
   $("sifirlaEvet").addEventListener("click", () => {
-    Object.assign(durum, { kayitlar: [], bilgiler: [], gorulenUlkeler: [], rozetler: [], puan: 0, canta: [], karsilastir: [] });
-    ["kayitlar", "bilgiler", "ulkeler", "rozetler", "canta", "karsilastir"].forEach(a => depo.yaz(a, []));
+    Object.assign(durum, { kayitlar: [], bilgiler: [], gorulenUlkeler: [], rozetler: [], puan: 0, canta: [], karsilastir: [], tahminler: [] });
+    ["kayitlar", "bilgiler", "ulkeler", "rozetler", "canta", "karsilastir", "tahminler"].forEach(a => depo.yaz(a, []));
     depo.yaz("puan", 0);
     cantaSayacGuncelle(); karsilastirCiz();
     cuzdanCiz();
@@ -1238,8 +1412,9 @@ function ulkeCiz() {
       <h2>${u.bayrak} ${kacis(ml(u.ad))}</h2>
       <h3 class="not" style="margin-top:12px">${kacis(t("kutular"))}</h3>
       ${kutular}
-      ${u.not ? `<p class="uyari">${kacis(ml(u.not))}${link(u.not.kaynak)}</p>` : ""}
+      ${u.not && !durum.sehir ? `<p class="uyari">${kacis(ml(u.not))}${link(u.not.kaynak)}</p>` : ""}
     </div>
+    <div class="kart"><h3>${kacis(t("digerKart"))}</h3>${digerHtml()}</div>
     <div class="kart"><h3>${kacis(t("depozitoBaslik"))}</h3><p>${kacis(ml(u.depozito))}</p></div>
     <div class="kart">
       <h3>${kacis(t("cevreBaslik"))}</h3>
@@ -1250,7 +1425,7 @@ function ulkeCiz() {
     durum.ulke = e.target.value; depo.yaz("ulke", durum.ulke);
     $("ulkeSecimTara").value = durum.ulke;
     durum.sehir = ""; depo.yaz("sehir", ""); sehirSecenekleriniDoldur();
-    urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
+    tahminGizle(); digerCiz(); urunBasligiCiz(); if (sonBilesenler.length) urunKartiGoster(false);
     ulkeCiz();
   });
   if ($("sehirSecimRehber")) $("sehirSecimRehber").addEventListener("change", (e) => sehirDegisti(e.target.value));
@@ -1330,4 +1505,5 @@ okumaDurum("");
 cantaSayacGuncelle();
 temaUygula();
 dilUygula();
+if (!depo.oku("tanitim", false) && !durum.kayitlar.length && !durum.canta.length) tanitimGoster();
 })();

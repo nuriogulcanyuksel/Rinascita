@@ -26,6 +26,10 @@ Kodu değiştirince `sw.js` içindeki `SURUM` değerini artır (ör. `rinascita-
 - Harita: OpenStreetMap / Overpass API
 - Ülke bilgileri: `data.js` içinde her maddenin yanındaki linkler (Aralık 2026 itibarıyla)
 
+## Dosyalar
+- `data.js`: veriler ve TR/EN/IT metinler · `diller.js`: Almanca ve İspanyolca · `app.js`: uygulama mantığı
+- Yeni kural eklerken `source` alanına resmî bağlantıyı yaz; kaynağı olmayan kural gösterilmez.
+
 ## Telif / Copyright
 © 2026 Nuri Oğulcan Yüksel. Tüm hakları saklıdır. Bu depo herkese açıktır ama **açık kaynak değildir**: kod, tasarım, metinler ve ikonlar izinsiz kopyalanamaz, değiştirilemez, başka bir projede veya ödevde kullanılamaz. Ayrıntılar için [LICENSE](LICENSE) dosyasına bak.
 

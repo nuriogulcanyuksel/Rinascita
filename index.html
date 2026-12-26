@@ -27,11 +27,11 @@
     <span id="logo" class="logo-isaret" aria-hidden="true"></span>
     <div><b class="marka-ad">Rinascita</b><span class="slogan" data-i18n="altBaslik"></span></div>
   </div>
-  <button id="temaBtn" class="tema-btn ikincil" type="button" data-i18n-aria="tema" aria-label="Tema">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.300-1-1.500-1-2.700 0-1 .8-1.500 1.800-1.500H17a4 4 0 0 0 4-4c0-4.500-4-8-9-8z"/><circle cx="7.500" cy="11" r="1"/><circle cx="11" cy="7.500" r="1"/><circle cx="15.500" cy="8.500" r="1"/></svg>
+  <button id="ayarBtn" class="tema-btn ikincil" type="button" data-i18n-aria="ayarlar" aria-label="Ayarlar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle class="bos" cx="16" cy="7" r="2"/><circle class="bos" cx="8" cy="17" r="2"/></svg>
   </button>
   <select id="dilSecim" class="dil" aria-label="Dil / Language / Lingua">
-    <option value="tr">TR</option><option value="en">EN</option><option value="it">IT</option>
+    <option value="tr">TR</option><option value="en">EN</option><option value="it">IT</option><option value="de">DE</option><option value="es">ES</option>
   </select>
 </header>
 
@@ -77,6 +77,11 @@
         <p class="not" id="sembolKaynak"></p>
       </details>
 
+      <details class="elle" id="digerDetay">
+        <summary data-i18n="digerBaslik"></summary>
+        <div id="digerListe"></div>
+      </details>
+
       <label class="etiketli"><span data-i18n="ulkeSec"></span>
         <select id="ulkeSecimTara"></select>
       </label>
@@ -85,6 +90,7 @@
       </label>
     </div>
 
+    <div id="tahminKart" class="kart gizli"></div>
     <div id="sonuc" class="kart gizli"></div>
     <div id="elleSecim" class="kart gizli">
       <h3 data-i18n="malzemeSec"></h3>
@@ -114,12 +120,23 @@
 </main>
 
 <div id="canliKatman" class="canli-katman gizli"></div>
-<dialog id="temaKutu" class="tema-kutu" aria-labelledby="temaBaslik">
-  <h3 id="temaBaslik" data-i18n="temaBaslik"></h3>
+<dialog id="ayarKutu" class="tema-kutu" aria-labelledby="ayarBaslik">
+  <div class="kart-ust"><h2 id="ayarBaslik" data-i18n="ayarlar"></h2><button id="ayarKapat" class="ikincil dar" type="button" data-i18n="kapat"></button></div>
+  <label class="onay ayar-mod"><input type="checkbox" id="ogrModuKutu"><span><b data-i18n="ogrModu"></b><small data-i18n="ogrModuAlt"></small></span></label>
+  <h3 data-i18n="temaBaslik"></h3>
   <div id="temaListe" class="tema-liste"></div>
   <p class="not" data-i18n="temaNot"></p>
-  <button id="temaKapat" class="ikincil" type="button" data-i18n="kapat"></button>
+  <h3 data-i18n="yedekBaslik"></h3>
+  <p class="not" data-i18n="yedekAlt"></p>
+  <div class="ikili"><button id="yedekIndir" class="ikincil" type="button" data-i18n="yedekIndir"></button><button id="yedekYukle" class="ikincil" type="button" data-i18n="yedekYukle"></button></div>
+  <input id="yedekDosya" type="file" accept="application/json,.json" class="gizli">
+  <hr>
+  <button id="hakkindaBtn" class="ikincil" type="button" data-i18n="hakkinda"></button>
+  <button id="tanitimBtn" class="ikincil" type="button" data-i18n="tanitimTekrar"></button>
+  <a id="hataBildir" class="ayar-link" target="_blank" rel="noopener" data-i18n="hataBildir"></a>
 </dialog>
+<dialog id="hakkindaKutu" class="tema-kutu"><div id="hakkindaIc"></div><button id="hakkindaKapat" class="birincil" type="button" data-i18n="kapat"></button></dialog>
+<dialog id="tanitimKutu" class="tema-kutu tanitim"><div id="tanitimIc"></div></dialog>
 <div id="toast" class="toast gizli" role="status"></div>
 <button id="yukleBtn" class="yukle gizli" type="button" data-i18n="yukle"></button>
 
@@ -142,6 +159,7 @@
 </nav>
 
 <script src="data.js"></script>
+<script src="diller.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -219,6 +219,7 @@ const ULKELER = {
   IT: {
     bayrak: "🇮🇹",
     ad: { tr: "İtalya", en: "Italy", it: "Italia" },
+    belirsiz: ["metal"],                    // ülke genelinde tek kural yok: tahmin sorusu sorulmaz
     renkler: null, // renkler belediyeye göre değişiyor
     kutu: {
       plastik: { tr: "Plastik kutusu (plastica)", en: "Plastic bin (plastica)", it: "Plastica" },
@@ -268,6 +269,7 @@ const ULKELER = {
   DE: {
     bayrak: "🇩🇪",
     ad: { tr: "Almanya", en: "Germany", it: "Germania" },
+    turKutu: { icecekKarton: "plastik" },   // içecek kartonu sarı kutuya/konteynere gider (kâğıda değil)
     renkler: { plastik: "#f9c80e", cam: "#2e7d32", metal: "#f9c80e", karton: "#1e88e5" },
     kutu: {
       plastik: { tr: "Sarı kutu / sarı torba (Gelbe Tonne / Gelber Sack)", en: "Yellow bin / yellow bag (Gelbe Tonne / Gelber Sack)", it: "Bidone / sacco giallo (Gelbe Tonne / Gelber Sack)" },
@@ -318,6 +320,7 @@ const ULKELER = {
   ES: {
     bayrak: "🇪🇸",
     ad: { tr: "İspanya", en: "Spain", it: "Spagna" },
+    turKutu: { icecekKarton: "plastik" },   // içecek kartonu sarı kutuya/konteynere gider (kâğıda değil)
     renkler: { plastik: "#f9c80e", cam: "#2e7d32", metal: "#f9c80e", karton: "#1e88e5" },
     kutu: {
       plastik: { tr: "Sarı konteyner (amarillo)", en: "Yellow container (amarillo)", it: "Contenitore giallo (amarillo)" },
@@ -367,6 +370,26 @@ const ULKELER = {
 // null = henüz doğrulanmadı.
 // ---------------------------------------------------------------------
 const SEHIRLER = {
+  TR: {
+    cankaya: {
+      ad: { tr: "Ankara – Çankaya", en: "Ankara – Çankaya", it: "Ankara – Çankaya" },
+      // Resmî kaynak: Çankaya Belediyesi, Sıfır Atık sayfası (26 Aralık 2026'da kontrol edildi)
+      kurallar: {
+        plastik: { tr: "Sokaktaki mavi ambalaj konteyneri ya da mobil atık getirme merkezi", en: "Blue packaging container on the street or a mobile collection centre", it: "Contenitore blu per imballaggi in strada o centro di raccolta mobile", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        metal:   { tr: "Sokaktaki mavi ambalaj konteyneri ya da mobil atık getirme merkezi", en: "Blue packaging container on the street or a mobile collection centre", it: "Contenitore blu per imballaggi in strada o centro di raccolta mobile", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        karton:  { tr: "Sokaktaki mavi ambalaj konteyneri ya da mobil atık getirme merkezi", en: "Blue packaging container on the street or a mobile collection centre", it: "Contenitore blu per imballaggi in strada o centro di raccolta mobile", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        cam:     { tr: "Yeşil cam kumbarası ya da mobil atık getirme merkezi", en: "Green glass bank or a mobile collection centre", it: "Campana verde del vetro o centro di raccolta mobile", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" }
+      },
+      renkler: { plastik: "#1e88e5", cam: "#2e7d32", metal: "#1e88e5", karton: "#1e88e5" },
+      diger: {
+        pil:        { tr: "Atık pil kutusu, mobil atık getirme merkezi ya da 1. Sınıf Atık Getirme Merkezi", en: "Battery box, mobile collection centre or the 1st Class Waste Collection Centre", it: "Contenitore per pile, centro mobile o Centro di raccolta di 1ª classe", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        elektronik: { tr: "Mobil atık getirme merkezi ya da 1. Sınıf Atık Getirme Merkezi. Büyük eşya için 444 06 01", en: "Mobile collection centre or the 1st Class Waste Collection Centre. For large items call 444 06 01", it: "Centro mobile o Centro di raccolta di 1ª classe. Per oggetti grandi: 444 06 01", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        ilac:       { tr: "Atık ilaç toplama noktaları ya da 1. Sınıf Atık Getirme Merkezi (bilgi: 444 06 01)", en: "Medicine collection points or the 1st Class Waste Collection Centre (info: 444 06 01)", it: "Punti di raccolta farmaci o Centro di raccolta di 1ª classe (info: 444 06 01)", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        yag:        { tr: "Bitkisel atık yağ bidonu ya da 1. Sınıf Atık Getirme Merkezi", en: "Waste cooking oil drum or the 1st Class Waste Collection Centre", it: "Bidone per oli vegetali o Centro di raccolta di 1ª classe", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" },
+        tekstil:    { tr: "Tekstil kumbarası ya da 1. Sınıf Atık Getirme Merkezi", en: "Textile bank or the 1st Class Waste Collection Centre", it: "Contenitore per tessili o Centro di raccolta di 1ª classe", source: "https://www.cankaya.bel.tr/sayfalar/sifir-atik" }
+      }
+    }
+  },
   IT: {
     milano: {
       ad: { tr: "Milano", en: "Milan", it: "Milano" },
@@ -377,7 +400,14 @@ const SEHIRLER = {
         cam:     { tr: "Cam kutusu (vetro); yeni kutularda kapak yeşil", en: "Glass bin (vetro); new bins have a green lid", it: "Cassonetto del vetro (coperchio verde nei nuovi contenitori)", source: "https://www.amsa.it/it/milano/servizi/imprese/cassonetti" },
         karton:  { tr: "Kâğıt-karton kutusu; yeni kutularda kapak mavi, eskiler beyaz. İçecek kartonları da buraya", en: "Paper and cardboard bin; new bins have a blue lid, old ones are white. Beverage cartons go here too", it: "Cassonetto carta e cartone (coperchio blu nei nuovi, bianco nei vecchi); anche i cartoni per bevande", source: "https://www.amsa.it/it/milano/servizi/dove-lo-butto" }
       },
-      renkler: { plastik: "#f9c80e", cam: "#2e7d32", metal: "#f9c80e", karton: "#1e88e5" }
+      renkler: { plastik: "#f9c80e", cam: "#2e7d32", metal: "#f9c80e", karton: "#1e88e5" },
+      diger: {
+        pil:        { tr: "Şehirdeki pil toplama kapları", en: "Battery containers around the city", it: "Contenitori per pile in città", source: "https://www.amsa.it/it/milano/servizi/cassonetti-stradali-contenitori" },
+        elektronik: { tr: "Küçük cihazlar (en fazla 25×25 cm) ecoisola'ya; büyükler Ricicleria'ya", en: "Small devices (max 25×25 cm) go to an ecoisola; larger ones to a Ricicleria", it: "Piccoli apparecchi (max 25×25 cm) nelle ecoisole; i grandi in Ricicleria", source: "https://www.amsa.it/it/milano/servizi/ecoisole-raee" },
+        ilac:       { tr: "Tarihi geçmiş ilaç toplama kapları", en: "Containers for expired medicines", it: "Contenitori per farmaci scaduti", source: "https://www.amsa.it/it/milano/servizi/cassonetti-stradali-contenitori" },
+        yag:        { tr: "Katılan mağazalar, CAM (mobil merkez) ya da Ricicleria", en: "Participating shops, the CAM (mobile centre) or a Ricicleria", it: "Punti vendita aderenti, CAM o Riciclerie", source: "https://www.amsa.it/it/milano/servizi/dove-lo-butto" },
+        tekstil:    { tr: "Sarı giysi konteyneri; temiz ve sağlam olanlar, kapalı torbada", en: "Yellow clothing container; clean items in good condition, in a closed bag", it: "Cassonetto giallo; solo capi puliti e in buono stato, in busta chiusa", source: "https://www.amsa.it/it/milano/servizi/raccolta-indumenti-usati" }
+      }
     }
   }
 };
@@ -1024,3 +1054,132 @@ const TEMALAR = [
   { id: "filiz", ad: { tr: "Toprak ve filiz", en: "Soil and sprout", it: "Terra e germoglio" }, z: "#80461f",
     svg: '<path d="M92 366c50-44 278-44 328 0-26 40-88 58-164 58S118 406 92 366z" fill="#e3bd94"/><path d="M256 346V206" stroke="#fff" stroke-width="26" stroke-linecap="round"/><path d="M256 250c-8-68-62-100-124-96 8 62 58 98 124 96z" fill="#c4e3b0"/><path d="M256 214c6-72 60-110 128-104-8 66-62 104-128 104z" fill="#fff"/>' }
 ];
+
+// ---------------------------------------------------------------------
+// 9) AMBALAJ DIŞI ATIKLAR (pil, elektronik, ilaç, yağ, giysi)
+// Şehir kuralı (SEHIRLER[..][..].diger) varsa o gösterilir, yoksa ülke kuralı.
+// null = doğrulanmış kaynak yok → uygulama "belediyene sor" der, tahmin etmez.
+// Kontrol tarihi: 26 Aralık 2026
+// ---------------------------------------------------------------------
+const DIGER_ATIKLAR = [
+  { id: "pil", emoji: "🔋", ad: { tr: "Pil ve batarya", en: "Batteries", it: "Pile e batterie" },
+    uyari: { tr: "Çöpe atma. Cihazdan kolayca çıkıyorsa pili ayır.", en: "Not in the bin. Remove it from the device if that is easy.", it: "Mai nella spazzatura. Toglila dall'apparecchio se è facile." } },
+  { id: "elektronik", emoji: "🔌", ad: { tr: "Elektronik eşya, kablo", en: "Electronics, cables", it: "Apparecchi elettronici, cavi" },
+    uyari: { tr: "Vermeden önce kişisel verilerini sil.", en: "Delete your personal data first.", it: "Prima cancella i tuoi dati personali." } },
+  { id: "ilac", emoji: "💊", ad: { tr: "İlaç", en: "Medicines", it: "Farmaci" },
+    uyari: { tr: "Lavaboya ya da tuvalete dökme; çocukların ulaşamayacağı yerde beklet.", en: "Never pour down the sink or toilet; keep out of children's reach.", it: "Mai nel lavandino o nel WC; tieni lontano dai bambini." } },
+  { id: "yag", emoji: "🍳", ad: { tr: "Kızartma yağı", en: "Used cooking oil", it: "Olio da cucina usato" },
+    uyari: { tr: "Lavaboya dökme. Soğuyunca kapaklı bir şişede biriktir.", en: "Never down the sink. Let it cool and collect it in a closed bottle.", it: "Mai nel lavandino. Fallo raffreddare e raccoglilo in una bottiglia chiusa." } },
+  { id: "tekstil", emoji: "👕", ad: { tr: "Giysi ve ayakkabı", en: "Clothes and shoes", it: "Vestiti e scarpe" },
+    uyari: { tr: "Temiz ve kuru olsun; kullanılabilir durumdaysa önce bağışlamayı düşün.", en: "Clean and dry; if still wearable, consider donating first.", it: "Puliti e asciutti; se ancora usabili, pensa prima a donarli." } }
+];
+const DIGER_KURALLAR = {
+  TR: { pil: { tr: "Belediyenin toplama noktası ya da atık getirme merkezi", en: "Municipal collection point or waste collection centre", it: "Punto di raccolta comunale o centro di raccolta", source: "https://halksagligi.hacettepe.edu.tr/duyurular/halkayonelik/sifiratik2019.pdf" }, elektronik: { tr: "Belediyenin toplama noktası ya da atık getirme merkezi", en: "Municipal collection point or waste collection centre", it: "Punto di raccolta comunale o centro di raccolta", source: "https://halksagligi.hacettepe.edu.tr/duyurular/halkayonelik/sifiratik2019.pdf" }, ilac: { tr: "Belediyenin toplama noktası ya da atık getirme merkezi", en: "Municipal collection point or waste collection centre", it: "Punto di raccolta comunale o centro di raccolta", source: "https://halksagligi.hacettepe.edu.tr/duyurular/halkayonelik/sifiratik2019.pdf" }, yag: { tr: "Belediyenin toplama noktası ya da atık getirme merkezi", en: "Municipal collection point or waste collection centre", it: "Punto di raccolta comunale o centro di raccolta", source: "https://halksagligi.hacettepe.edu.tr/duyurular/halkayonelik/sifiratik2019.pdf" }, tekstil: null },
+  IT: {
+    pil:        { tr: "Süpermarket ve mağazalardaki pil kutuları", en: "Battery containers in supermarkets and shops", it: "Contenitori nei supermercati e in altri negozi", source: "https://www.cosedicasa.com/news/notizie/raccolta-differenziata-senza-errori-guida-dividere-rifiuti-casa-46741" },
+    elektronik: { tr: "25 cm'den küçükse büyük elektronik mağazalarına (400 m² üstü), satın alma şartı olmadan; ya da belediyenin isola ecologica'sına", en: "Under 25 cm: large electronics shops (over 400 m²), no purchase needed; or the municipal isola ecologica", it: "Sotto i 25 cm nei negozi oltre 400 m², senza obbligo d'acquisto; oppure all'isola ecologica", source: "https://www.cosedicasa.com/news/notizie/raccolta-differenziata-senza-errori-guida-dividere-rifiuti-casa-46741" },
+    ilac:       { tr: "Eczanelerdeki beyaz ilaç kutusu; karton kutusu ve prospektüsü kâğıda", en: "White medicine bin at pharmacies; box and leaflet go with paper", it: "Contenitore bianco in farmacia; scatola e foglietto nella carta", source: "https://www.altroconsumo.it/salute/farmaci/consigli/farmaci-smaltimento" },
+    yag:        { tr: "Belediyenin yağ toplama kapları ya da isola ecologica", en: "Municipal oil containers or the isola ecologica", it: "Contenitori comunali per l'olio o isola ecologica", source: "https://altroconsumo.it/vita-privata-famiglia/vivere-sostenibile/consigli/smaltimento-olio-esausto" },
+    tekstil:    { tr: "Sokaktaki giysi konteynerleri (genelde sarı)", en: "Street clothing containers (usually yellow)", it: "Contenitori stradali per abiti (di solito gialli)", source: "https://www.cosedicasa.com/news/notizie/raccolta-differenziata-senza-errori-guida-dividere-rifiuti-casa-46741" }
+  },
+  DE: {
+    pil:        { tr: "Mağazalardaki pil kutuları ya da belediyenin geri dönüşüm merkezi (Wertstoffhof)", en: "Battery boxes in shops or the recycling centre (Wertstoffhof)", it: "Contenitori nei negozi o centro di riciclaggio (Wertstoffhof)", source: "https://www.umweltbundesamt.de/en/umwelttipps-fuer-den-alltag/proper-waste-separation-to-save-resources-protect" },
+    elektronik: { tr: "Mağazaya iade, toplama noktası ya da Wertstoffhof", en: "Retailer, collection point or Wertstoffhof", it: "Negozio, punto di raccolta o Wertstoffhof", source: "https://www.umweltbundesamt.de/en/umwelttipps-fuer-den-alltag/proper-waste-separation-to-save-resources-protect" },
+    ilac:       { tr: "Çoğu yerde normal çöp (Restmüll); bazı eczaneler de alır. Bölgen için: arzneimittelentsorgung.de", en: "Usually the general waste bin (Restmüll); some pharmacies take them. For your area: arzneimittelentsorgung.de", it: "Di solito nell'indifferenziato (Restmüll); alcune farmacie li ritirano. Per la tua zona: arzneimittelentsorgung.de", source: "https://www.umweltbundesamt.de/en/umwelttipps-fuer-den-alltag/proper-waste-separation-to-save-resources-protect" },
+    yag:        { tr: "Az miktar organik çöpe; fazlası ayrı toplanır, belediyeye sor", en: "Small amounts in organic waste; larger amounts separately, ask your municipality", it: "Piccole quantità nell'organico; quantità maggiori a parte, chiedi al comune", source: "https://www.umweltbundesamt.de/en/umwelttipps-fuer-den-alltag/proper-waste-separation-to-save-resources-protect" },
+    tekstil:    { tr: "Giyilebilirse giysi konteyneri; giyilemeyecek durumdaysa belediyeye sor", en: "Clothing container if wearable; otherwise ask your municipality", it: "Contenitore per abiti se indossabili; altrimenti chiedi al comune", source: "https://www.umweltbundesamt.de/en/umwelttipps-fuer-den-alltag/proper-waste-separation-to-save-resources-protect" }
+  },
+  ES: {
+    pil:        { tr: "Mağazalardaki pil kapları ya da punto limpio", en: "Battery containers in shops or the punto limpio", it: "Contenitori nei negozi o punto limpio", source: "https://www.comunidad.madrid/servicios/consumo/reciclaje-donde-tirar-cada-producto" },
+    elektronik: { tr: "Punto limpio ya da elektronik satan mağazalar", en: "Punto limpio or shops selling electronics", it: "Punto limpio o negozi di elettronica", source: "https://www.comunidad.madrid/servicios/consumo/reciclaje-donde-tirar-cada-producto" },
+    ilac:       { tr: "Eczanelerdeki SIGRE kutusu", en: "SIGRE box at pharmacies", it: "Contenitore SIGRE in farmacia", source: "https://www.comunidad.madrid/servicios/consumo/reciclaje-donde-tirar-cada-producto" },
+    yag:        { tr: "Sokaktaki yağ konteyneri ya da punto limpio", en: "Street oil container or the punto limpio", it: "Contenitore stradale per l'olio o punto limpio", source: "https://www.comunidad.madrid/servicios/consumo/reciclaje-donde-tirar-cada-producto" },
+    tekstil:    { tr: "İzinli giysi konteynerleri", en: "Authorised clothing containers", it: "Contenitori autorizzati per abiti", source: "https://www.comunidad.madrid/servicios/consumo/reciclaje-donde-tirar-cada-producto" }
+  }
+};
+
+// ---------------------------------------------------------------------
+// 10) AYARLAR, TANITIM, HAKKINDA, ÖĞRENME MODU metinleri
+// ---------------------------------------------------------------------
+const PROJE = { yapan: "Nuri Oğulcan Yüksel", depo: "https://github.com/nuriogulcanyuksel/Rinascita", site: "https://nuriogulcanyuksel.github.io/Rinascita/" };
+Object.assign(METINLER.tr, {
+  ayarlar: "Ayarlar",
+  digerBaslik: "Ambalaj değil mi? Pil, ilaç, elektronik, yağ, giysi", digerKart: "Ambalaj dışındaki atıklar",
+  digerYok: "Bu ülke için doğrulanmış bir kaynak yok; belediyene sor.",
+  ogrModu: "Öğrenme modu", ogrModuAlt: "Ürün taranınca önce hangi kutuya gideceğini tahmin edersin, sonra doğrusu gösterilir. Kapalıyken cevap doğrudan çıkar.",
+  ogrSoru: (p) => `Sence bu parça nereye gider? ${p}`, ogrGec: "Geç, cevabı göster",
+  ogrDogru: "Doğru bildin!", ogrYanlis: (k) => `Doğrusu: ${k}`,
+  raporBaslik: "Öğrenme raporun", raporBos: "Henüz tahmin yok. Bir ürün tara ve ilk tahminini yap.",
+  raporOzet: (d, n) => `${n} tahminde ${d} doğru`, raporGelisim: (a, b) => `İlk 10 tahminin: %${a} doğru · son 10 tahminin: %${b} doğru`,
+  raporIndir: "Raporu indir (CSV)", ac: "Aç", kapatMod: "Kapat",
+  yedekBaslik: "Verilerim", yedekAlt: "Kayıtların yalnızca bu cihazda durur. Telefon değiştirmeden önce yedeğini indir.",
+  yedekIndir: "Yedeği indir", yedekYukle: "Yedekten geri yükle", yedekOnay: "Bu cihazdaki kayıtların yerine yedektekiler gelecek. Devam edilsin mi?",
+  yedekTamam: "Yedek yüklendi", yedekHata: "Bu dosya geçerli bir Rinascita yedeği değil.",
+  tanitimTekrar: "Tanıtımı göster", hataBildir: "Hata bildir", hakkinda: "Hakkında ve gizlilik",
+  tanitim: [["📷", "Tara", "Ürünün barkodunu okut. Ambalajın hangi parçası hangi kutuya gidiyor, hemen gör."],
+            ["🎒", "Çantana ekle", "Biriktirdiklerini çantaya ekle. Kutunun yanında “Çantayı boşalttım” de ve bir ürünü yeniden okut; puanın gelsin."],
+            ["🌱", "Farkını gör", "Karbon farkını, rozetlerini ve ülkenin kurallarını takip et. Hesap açman gerekmez."]],
+  ileri: "İleri", basla: "Başla", atla: "Atla",
+  hakkindaMetin: (y) => [["Rinascita nedir?", `İtalyanca “yeniden doğuş”. Ambalajın nereye atılacağını ve karbon etkisini öğreten bir öğrenci projesi. Yapan: ${y}.`],
+    ["Verilerin nerede?", "Kayıtların, puanın ve ayarların yalnızca bu cihazda, tarayıcında durur. Hesap, reklam ya da izleme kodu yoktur."],
+    ["Dışarıya ne gider?", "Okuttuğun barkod ve ürün kategorisi, bilgisini almak için Open Food Facts'e gider. Haritayı açarsan konumun, yakındaki noktaları bulmak için OpenStreetMap (Overpass) sunucusuna gider. Uygulama GitHub Pages'ten, kütüphaneler jsDelivr ve unpkg'den yüklenir; bu hizmetler IP adresini görebilir. Kamera görüntüsü cihazından çıkmaz."],
+    ["Bilgiler nereden?", "Karbon: UK DESNZ/Defra 2026. Ürünler: Open Food Facts. Harita: OpenStreetMap. Kutu kuralları: yanlarındaki bağlantılar. Kaynağı bulunamayan bilgi gösterilmez."],
+    ["Uyarı", "Kurallar değişebilir; emin değilsen belediyene sor."]],
+  paylas: "Paylaş", kopyalandi: "Panoya kopyalandı",
+  paylasCuzdan: (c, p, a) => `Rinascita ile ${a} ambalajı geri dönüştürdüm: ${c} CO₂e fark, ${p} puan. Sen de dene:`,
+  paylasUrun: (ad, l) => `${ad} ambalajı nereye atılır?\n${l}\nRinascita ile baktım:`
+});
+Object.assign(METINLER.en, {
+  ayarlar: "Settings",
+  digerBaslik: "Not packaging? Batteries, medicines, electronics, oil, clothes", digerKart: "Waste other than packaging",
+  digerYok: "No verified source for this country; ask your municipality.",
+  ogrModu: "Learning mode", ogrModuAlt: "After a scan you first guess the bin, then see the answer. When off, the answer appears straight away.",
+  ogrSoru: (p) => `Where do you think this part goes? ${p}`, ogrGec: "Skip, show the answer",
+  ogrDogru: "You got it!", ogrYanlis: (k) => `Correct answer: ${k}`,
+  raporBaslik: "Your learning report", raporBos: "No guesses yet. Scan a product and make your first guess.",
+  raporOzet: (d, n) => `${d} correct out of ${n} guesses`, raporGelisim: (a, b) => `First 10 guesses: ${a}% correct · last 10 guesses: ${b}% correct`,
+  raporIndir: "Download report (CSV)", ac: "Turn on", kapatMod: "Turn off",
+  yedekBaslik: "My data", yedekAlt: "Your entries live only on this device. Download a backup before changing phones.",
+  yedekIndir: "Download backup", yedekYukle: "Restore from backup", yedekOnay: "The entries on this device will be replaced by the backup. Continue?",
+  yedekTamam: "Backup restored", yedekHata: "This file isn't a valid Rinascita backup.",
+  tanitimTekrar: "Show the intro", hataBildir: "Report a problem", hakkinda: "About and privacy",
+  tanitim: [["📷", "Scan", "Scan a product's barcode and see which part of the packaging goes in which bin."],
+            ["🎒", "Add to your bag", "Collect items in the bag. At the bin tap “I emptied my bag” and re-scan one item to earn points."],
+            ["🌱", "See your impact", "Follow your carbon difference, badges and your country's rules. No account needed."]],
+  ileri: "Next", basla: "Start", atla: "Skip",
+  hakkindaMetin: (y) => [["What is Rinascita?", `Italian for “rebirth”. A student project that teaches where packaging goes and what its carbon impact is. Made by ${y}.`],
+    ["Where is your data?", "Your entries, points and settings stay in the browser on this device. No account, ads or tracking code."],
+    ["What leaves the device?", "The barcode you scan and the product category go to Open Food Facts to look up the product. If you open the map, your location goes to an OpenStreetMap (Overpass) server to find nearby points. The app is served by GitHub Pages and libraries by jsDelivr and unpkg; these services can see your IP address. Camera images never leave your device."],
+    ["Where does the information come from?", "Carbon: UK DESNZ/Defra 2026. Products: Open Food Facts. Map: OpenStreetMap. Bin rules: the links next to them. Information without a source isn't shown."],
+    ["Note", "Rules can change; if unsure, ask your municipality."]],
+  paylas: "Share", kopyalandi: "Copied to clipboard",
+  paylasCuzdan: (c, p, a) => `I recycled ${a} items with Rinascita: a ${c} CO₂e difference, ${p} points. Try it:`,
+  paylasUrun: (ad, l) => `Where does the packaging of ${ad} go?\n${l}\nChecked with Rinascita:`
+});
+Object.assign(METINLER.it, {
+  ayarlar: "Impostazioni",
+  digerBaslik: "Non è un imballaggio? Pile, farmaci, elettronica, olio, vestiti", digerKart: "Rifiuti diversi dagli imballaggi",
+  digerYok: "Nessuna fonte verificata per questo paese; chiedi al tuo comune.",
+  ogrModu: "Modalità apprendimento", ogrModuAlt: "Dopo la scansione provi a indovinare il contenitore, poi vedi la risposta. Se è spenta, la risposta appare subito.",
+  ogrSoru: (p) => `Secondo te dove va questa parte? ${p}`, ogrGec: "Salta, mostra la risposta",
+  ogrDogru: "Esatto!", ogrYanlis: (k) => `Risposta corretta: ${k}`,
+  raporBaslik: "Il tuo rapporto di apprendimento", raporBos: "Ancora nessuna risposta. Scansiona un prodotto e prova.",
+  raporOzet: (d, n) => `${d} risposte corrette su ${n}`, raporGelisim: (a, b) => `Prime 10: ${a}% corrette · ultime 10: ${b}% corrette`,
+  raporIndir: "Scarica il rapporto (CSV)", ac: "Attiva", kapatMod: "Disattiva",
+  yedekBaslik: "I miei dati", yedekAlt: "I tuoi dati sono solo su questo dispositivo. Scarica una copia prima di cambiare telefono.",
+  yedekIndir: "Scarica la copia", yedekYukle: "Ripristina da una copia", yedekOnay: "I dati su questo dispositivo saranno sostituiti da quelli della copia. Continuare?",
+  yedekTamam: "Copia ripristinata", yedekHata: "Questo file non è una copia valida di Rinascita.",
+  tanitimTekrar: "Mostra l'introduzione", hataBildir: "Segnala un problema", hakkinda: "Informazioni e privacy",
+  tanitim: [["📷", "Scansiona", "Scansiona il codice a barre e scopri quale parte dell'imballaggio va in quale contenitore."],
+            ["🎒", "Aggiungi alla borsa", "Raccogli gli imballaggi nella borsa. Al contenitore tocca “Ho svuotato la borsa” e scansiona di nuovo un prodotto per avere i punti."],
+            ["🌱", "Vedi la differenza", "Segui la tua differenza di carbonio, i badge e le regole del paese. Non serve un account."]],
+  ileri: "Avanti", basla: "Inizia", atla: "Salta",
+  hakkindaMetin: (y) => [["Che cos'è Rinascita?", `Un progetto studentesco che insegna dove va ogni imballaggio e qual è il suo impatto di carbonio. Autore: ${y}.`],
+    ["Dove sono i tuoi dati?", "Registrazioni, punti e impostazioni restano nel browser di questo dispositivo. Nessun account, pubblicità o tracciamento."],
+    ["Che cosa esce dal dispositivo?", "Il codice scansionato e la categoria vanno a Open Food Facts per cercare il prodotto. Se apri la mappa, la tua posizione va a un server OpenStreetMap (Overpass) per trovare i punti vicini. L'app è servita da GitHub Pages e le librerie da jsDelivr e unpkg; questi servizi possono vedere il tuo indirizzo IP. Le immagini della fotocamera non escono dal dispositivo."],
+    ["Da dove vengono le informazioni?", "Carbonio: UK DESNZ/Defra 2026. Prodotti: Open Food Facts. Mappa: OpenStreetMap. Regole: i link accanto. Le informazioni senza fonte non vengono mostrate."],
+    ["Nota", "Le regole possono cambiare; in caso di dubbio chiedi al tuo comune."]],
+  paylas: "Condividi", kopyalandi: "Copiato negli appunti",
+  paylasCuzdan: (c, p, a) => `Ho riciclato ${a} imballaggi con Rinascita: ${c} CO₂e di differenza, ${p} punti. Prova anche tu:`,
+  paylasUrun: (ad, l) => `Dove va l'imballaggio di ${ad}?\n${l}\nControllato con Rinascita:`
+});
