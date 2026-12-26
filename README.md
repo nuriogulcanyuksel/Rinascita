@@ -18,7 +18,7 @@
 - Telefonda: tüm dosyaları GitHub deposuna yükle, GitHub Pages'i aç, linki telefonda aç. Chrome menüsünden "Uygulamayı yükle" ya da Safari'de "Ana Ekrana Ekle" de.
 
 ## Güncelleme
-Kodu değiştirince `sw.js` içindeki `SURUM` değerini artır (ör. `rinascita-v2`), yoksa telefonda eski sürüm görünmeye devam eder.
+Kodu değiştirince `sw.js` içindeki `SURUM` değerini ve `index.html` ile `sw.js` içindeki `?v=` sayılarını birlikte artır, yoksa eski sürüm görünmeye devam eder.
 
 ## Veri kaynakları
 - Karbon: UK DESNZ & Defra, GHG conversion factors 2026 (Material use)

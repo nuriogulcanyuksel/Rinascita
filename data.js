@@ -24,7 +24,15 @@ const MALZEMELER = {
   plastik: {
     emoji: "🧴",
     osm: ["plastic", "plastic_bottles", "plastic_packaging", "PET"],
-    veri: [{ id: "pet", birincil: 3861.58, geri: 2211.58 }],
+    veri: [
+      { id: "pet",  birincil: 3861.58, geri: 2211.58 },
+      { id: "hdpe", birincil: 3092.89, geri: 1768.47 },
+      { id: "ldpe", birincil: 2963.59, geri: 1095.58 },
+      { id: "pp",   birincil: 2575.25, geri: 1310.25 },
+      { id: "ps",   birincil: 4374.39, geri: 2667.35 },
+      { id: "pvc",  birincil: 2942.44, geri: 1845.50 },
+      { id: "plastikOrt", birincil: 3170.51, geri: 1573.07 }   // "Average plastics": türü belirtilmemiş plastik
+    ],
     ad: { tr: "Plastik", en: "Plastic", it: "Plastica" },
     bilgi: {
       tr: "Çoğu PET şişe geri dönüştürülebilir; diğer plastik türlerinde bu değişir.",
@@ -77,7 +85,10 @@ const MALZEMELER = {
   karton: {
     emoji: "📦",
     osm: ["paper", "cardboard", "paper_packaging", "beverage_cartons"],
-    veri: [{ id: "karton", birincil: 1198.24, geri: 1096.63 }],
+    veri: [
+      { id: "karton", birincil: 1198.24, geri: 1096.63 },
+      { id: "kagit",  birincil: 1343.59, geri: 1048.59 }
+    ],
     ad: { tr: "Karton / Kâğıt", en: "Cardboard / Paper", it: "Cartone / Carta" },
     bilgi: {
       tr: "Temiz ve kuru ise geri dönüştürülebilir; yağlı/kirli kâğıt genelde kabul edilmez.",
@@ -97,24 +108,25 @@ const MALZEMELER = {
 // kat  = atık kategorisi (hangi kutuya gideceği, MALZEMELER anahtarı)
 // veri = karbon katsayısı satırı (MALZEMELER[kat].veri içindeki id).
 //        null → bu tür için doğrulanmış katsayı yok, CO2e HESAPLANMAZ.
-// Not: DESNZ tablosunda "Average plastics", HDPE, PP, LDPE, PS ve kâğıt
-// için de satırlar var; ancak 2026 değerleri bu projede henüz kontrol
-// edilmediği için eklenmedi. Kontrol edilince buraya eklenebilir.
+// Not: değerler DESNZ 2026 "full set" Excel dosyasının "Material use"
+// sayfasından alındı ve Temmuz 2026 tarihli "flat file" (sürüm 1.2) ile
+// karşılaştırıldı. İçecek kartonu için tabloda satır yok. Türü belirsiz
+// metalde alüminyum ve çelik değerleri çok farklı olduğundan hesap yapılmaz.
 // ---------------------------------------------------------------------
 const MALZEME_TURLERI = {
   pet:    { kat: "plastik", veri: "pet",    ad: { tr: "PET plastik", en: "PET plastic", it: "Plastica PET" } },
-  hdpe:   { kat: "plastik", veri: null,     ad: { tr: "HDPE plastik", en: "HDPE plastic", it: "Plastica HDPE" } },
-  ldpe:   { kat: "plastik", veri: null,     ad: { tr: "LDPE plastik", en: "LDPE plastic", it: "Plastica LDPE" } },
-  pp:     { kat: "plastik", veri: null,     ad: { tr: "PP plastik", en: "PP plastic", it: "Plastica PP" } },
-  ps:     { kat: "plastik", veri: null,     ad: { tr: "PS plastik", en: "PS plastic", it: "Plastica PS" } },
-  pvc:    { kat: "plastik", veri: null,     ad: { tr: "PVC plastik", en: "PVC plastic", it: "Plastica PVC" } },
-  plastik:{ kat: "plastik", veri: null,     ad: { tr: "Plastik (türü belirtilmemiş)", en: "Plastic (type not specified)", it: "Plastica (tipo non specificato)" } },
+  hdpe:   { kat: "plastik", veri: "hdpe",   ad: { tr: "HDPE plastik", en: "HDPE plastic", it: "Plastica HDPE" } },
+  ldpe:   { kat: "plastik", veri: "ldpe",   ad: { tr: "LDPE plastik", en: "LDPE plastic", it: "Plastica LDPE" } },
+  pp:     { kat: "plastik", veri: "pp",   ad: { tr: "PP plastik", en: "PP plastic", it: "Plastica PP" } },
+  ps:     { kat: "plastik", veri: "ps",   ad: { tr: "PS plastik", en: "PS plastic", it: "Plastica PS" } },
+  pvc:    { kat: "plastik", veri: "pvc",   ad: { tr: "PVC plastik", en: "PVC plastic", it: "Plastica PVC" } },
+  plastik:{ kat: "plastik", veri: "plastikOrt",   ad: { tr: "Plastik (türü belirtilmemiş)", en: "Plastic (type not specified)", it: "Plastica (tipo non specificato)" } },
   cam:    { kat: "cam",     veri: "cam",    ad: { tr: "Cam", en: "Glass", it: "Vetro" } },
   alu:    { kat: "metal",   veri: "alu",    ad: { tr: "Alüminyum", en: "Aluminium", it: "Alluminio" } },
   celik:  { kat: "metal",   veri: "celik",  ad: { tr: "Çelik (teneke)", en: "Steel (tin)", it: "Acciaio (latta)" } },
   metal:  { kat: "metal",   veri: null,     ad: { tr: "Metal (türü belirtilmemiş)", en: "Metal (type not specified)", it: "Metallo (tipo non specificato)" } },
   karton: { kat: "karton",  veri: "karton", ad: { tr: "Karton", en: "Cardboard", it: "Cartone" } },
-  kagit:  { kat: "karton",  veri: null,     ad: { tr: "Kâğıt", en: "Paper", it: "Carta" } },
+  kagit:  { kat: "karton",  veri: "kagit",   ad: { tr: "Kâğıt", en: "Paper", it: "Carta" } },
   icecekKarton: { kat: "karton", veri: null, ad: { tr: "İçecek kartonu (çok katmanlı)", en: "Beverage carton (multilayer)", it: "Cartone per bevande (multistrato)" } }
 };
 
@@ -164,7 +176,14 @@ const VERI_ADLARI = {
   // DESNZ satırı: "Aluminium cans and foil" → kutu ve folyo (ör. kavanoz mühürü) için geçerli
   alu:    { tr: "Alüminyum (kutu ve folyo)", en: "Aluminium (cans and foil)", it: "Alluminio (lattine e fogli)" },
   celik:  { tr: "Çelik (teneke) kutu", en: "Steel (tin) can", it: "Barattolo in acciaio" },
-  karton: { tr: "Karton", en: "Cardboard", it: "Cartone" }
+  karton: { tr: "Karton", en: "Cardboard", it: "Cartone" },
+  hdpe:   { tr: "HDPE plastik", en: "HDPE plastic", it: "Plastica HDPE" },
+  ldpe:   { tr: "LDPE plastik", en: "LDPE plastic", it: "Plastica LDPE" },
+  pp:     { tr: "PP plastik", en: "PP plastic", it: "Plastica PP" },
+  ps:     { tr: "PS plastik", en: "PS plastic", it: "Plastica PS" },
+  pvc:    { tr: "PVC plastik", en: "PVC plastic", it: "Plastica PVC" },
+  plastikOrt: { tr: "Plastik (ortalama)", en: "Plastic (average)", it: "Plastica (media)" },
+  kagit:  { tr: "Kâğıt", en: "Paper", it: "Carta" }
 };
 
 // ---------------------------------------------------------------------
@@ -669,7 +688,7 @@ const METINLER = {
     birim: "kg CO₂e / kg", dahaAz: "daha az",
     nereye: "Nereye atılır?",
     fark: "fark",
-    karbonNot: "Değerler İngiltere için hesaplanmış ortalamalardır; sadece malzemenin üretimini kapsar (taşıma hariç).",
+    karbonNot: "Değerler İngiltere için hesaplanmış ortalamalardır; ham maddeden satış noktasına kadar olan salımı kapsar (kullanım ve atık aşaması hariç).",
     haritaBtn: "Yakındaki geri dönüşüm noktaları",
     haritaBaslik: "Yakındaki geri dönüşüm noktaları",
     konumAliniyor: "Konumun alınıyor…", noktaAraniyor: "3 km içindeki noktalar aranıyor…",
@@ -800,7 +819,7 @@ const METINLER = {
     birim: "kg CO₂e / kg", dahaAz: "less",
     nereye: "Where does it go?",
     fark: "difference",
-    karbonNot: "Values are UK averages and cover material production only (transport excluded).",
+    karbonNot: "Values are UK averages and cover emissions from raw material to the point of sale (use and waste stages excluded).",
     haritaBtn: "Nearby recycling points",
     haritaBaslik: "Nearby recycling points",
     konumAliniyor: "Getting your location…", noktaAraniyor: "Searching within 3 km…",
@@ -931,7 +950,7 @@ const METINLER = {
     birim: "kg CO₂e / kg", dahaAz: "in meno",
     nereye: "Dove si butta?",
     fark: "di differenza",
-    karbonNot: "Valori medi calcolati per il Regno Unito; solo produzione del materiale (trasporto escluso).",
+    karbonNot: "Valori medi calcolati per il Regno Unito; coprono le emissioni dalla materia prima al punto vendita (esclusi uso e rifiuto).",
     haritaBtn: "Punti di riciclo vicini",
     haritaBaslik: "Punti di riciclo vicini",
     konumAliniyor: "Rilevamento posizione…", noktaAraniyor: "Ricerca entro 3 km…",
