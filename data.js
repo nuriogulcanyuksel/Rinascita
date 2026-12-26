@@ -607,6 +607,8 @@ const METINLER = {
     karsilastirNot: "Sadece ambalajın sıfırdan üretimi; ürünün kendisi ve taşıma hariç. Ürün boyutları farklıysa bunu da hesaba kat.",
     ambalajTipi: "Ambalaj tipi", bilmiyorum: "Bilmiyorum", offAgirlik: "Bu ürünün kaydındaki ağırlık",
     agirlikVeriYok: "Bu ambalaj türü için güvenilir bir ortalama ağırlık bulamadık; CO₂e hesaplanmaz ama ambalajın yine sayılır.",
+    otoTahmin: "Ağırlık kaydı yok; hacme ve ürün türüne göre tahmin ettik. Değiştirebilirsin:",
+    offOrtanca: (x) => `Open Food Facts kayıtlarında ölçülmüş ${x.n} parçanın ortancası; ölçümlerin yarısı ${x.a}–${x.b} g arasında. Senin ürünün farklı olabilir.`,
     agirlikKaynakNot: "Tipik ağırlıklar sektör kaynaklarından alındı; senin ürünün biraz farklı olabilir.",
     uretimCo2: (x) => `Ambalajı sıfırdan üretmek: ${x} CO₂e`, geriFark: (x) => `Geri dönüştürülürse ${x} CO₂e daha az`,
     taramaNot: "Tarama tek başına hiçbir şey kaydetmez.",
@@ -743,6 +745,8 @@ const METINLER = {
     karsilastirNot: "Only producing the packaging from virgin material; the product itself and transport are excluded. Mind different product sizes.",
     ambalajTipi: "Packaging type", bilmiyorum: "Don't know", offAgirlik: "Weight in this product's record",
     agirlikVeriYok: "We found no reliable average weight for this packaging type, so CO₂e isn't calculated, but the item still counts.",
+    otoTahmin: "No recorded weight; we estimated it from the volume and product type. You can change it:",
+    offOrtanca: (x) => `Median of ${x.n} items weighed in Open Food Facts records; half of them are ${x.a}–${x.b} g. Your product may differ.`,
     agirlikKaynakNot: "Typical weights come from industry sources; your product may differ slightly.",
     uretimCo2: (x) => `Making this packaging from scratch: ${x} CO₂e`, geriFark: (x) => `If recycled: ${x} CO₂e less`,
     taramaNot: "Scanning alone doesn't log anything.",
@@ -874,6 +878,8 @@ const METINLER = {
     karsilastirNot: "Solo la produzione dell'imballaggio da materia vergine; prodotto e trasporto esclusi. Considera anche le diverse dimensioni.",
     ambalajTipi: "Tipo di imballaggio", bilmiyorum: "Non lo so", offAgirlik: "Peso nella scheda del prodotto",
     agirlikVeriYok: "Non abbiamo trovato un peso medio affidabile per questo imballaggio: la CO₂e non viene calcolata, ma l'imballaggio conta comunque.",
+    otoTahmin: "Peso non registrato; stimato in base al volume e al tipo di prodotto. Puoi cambiarlo:",
+    offOrtanca: (x) => `Mediana di ${x.n} pezzi pesati nelle schede Open Food Facts; la metà è tra ${x.a} e ${x.b} g. Il tuo prodotto può essere diverso.`,
     agirlikKaynakNot: "I pesi tipici provengono da fonti di settore; il tuo prodotto può essere un po' diverso.",
     uretimCo2: (x) => `Produrre questo imballaggio da zero: ${x} CO₂e`, geriFark: (x) => `Se riciclato: ${x} CO₂e in meno`,
     taramaNot: "La scansione da sola non registra nulla.",
@@ -984,7 +990,10 @@ const METINLER = {
 // 6) TİPİK AMBALAJ AĞIRLIKLARI (gram, tek ambalaj)
 // Kullanıcıdan ağırlık istenmez. Önce ürünün Open Food Facts kaydındaki
 // ambalaj ağırlığı kullanılır; yoksa kullanıcı aşağıdaki tiplerden birini seçer.
-// Güvenilir bir ortalama bulamadığımız türler (PET şişe, karton, çelik kutu)
+// PET şişe, kapak ve etiket: Open Food Facts'te ÖLÇÜLMÜŞ ağırlıkların ortancası
+// (26 Aralık 2026; n = ölçüm sayısı, q = ölçümlerin ortadaki yarısı). Şişede
+// litre başına 10 g'dan az ya da 60 g'dan çok (en az 20 g) kayıtlar hatalı sayıldı.
+// Güvenilir bir ortalama bulamadığımız türler (karton, çelik kutu)
 // için sayı uydurulmaz: CO2e hesaplanmaz, sadece adet sayılır.
 // ---------------------------------------------------------------------
 const AGIRLIK_KAYNAK = {
@@ -994,16 +1003,37 @@ const AGIRLIK_KAYNAK = {
   feve:  { ad: "Glass Online (2026) – FEVE 2023 European average", url: "https://www.glassonline.com/wp-content/uploads/2026/04/065_067_LIGHTWEIGHTING-GM-3_2026.pdf" }
 };
 const TIPIK_AGIRLIK = {
+  pet: [
+    { id: "petSu500", g: 13, ml: 500, grup: "su", n: 33, q: [11, 17], ad: { tr: "Su şişesi 0,5 L", en: "Water bottle 0.5 L", it: "Bottiglia d'acqua 0,5 L", de: "Wasserflasche 0,5 L", es: "Botella de agua 0,5 L" } },
+    { id: "petSu1000", g: 25, ml: 1000, grup: "su", n: 7, q: [23, 30], ad: { tr: "Su şişesi 1 L", en: "Water bottle 1 L", it: "Bottiglia d'acqua 1 L", de: "Wasserflasche 1 L", es: "Botella de agua 1 L" } },
+    { id: "petSu1500", g: 27, ml: 1500, grup: "su", n: 27, q: [24, 31], ad: { tr: "Su şişesi 1,5 L", en: "Water bottle 1.5 L", it: "Bottiglia d'acqua 1,5 L", de: "Wasserflasche 1,5 L", es: "Botella de agua 1,5 L" } },
+    { id: "petGaz500", g: 22, ml: 500, grup: "gazli", n: 8, q: [21, 23], ad: { tr: "Gazlı içecek şişesi 0,5 L", en: "Soda bottle 0.5 L", it: "Bottiglia di bibita gassata 0,5 L", de: "Limonadenflasche 0,5 L", es: "Botella de refresco 0,5 L" } },
+    { id: "petGaz1000", g: 33, ml: 1000, grup: "gazli", n: 5, q: [30, 34], ad: { tr: "Gazlı içecek şişesi 1 L", en: "Soda bottle 1 L", it: "Bottiglia di bibita gassata 1 L", de: "Limonadenflasche 1 L", es: "Botella de refresco 1 L" } },
+    { id: "petGaz1500", g: 40, ml: 1500, grup: "gazli", n: 11, q: [38, 41], ad: { tr: "Gazlı içecek şişesi 1,5 L", en: "Soda bottle 1.5 L", it: "Bottiglia di bibita gassata 1,5 L", de: "Limonadenflasche 1,5 L", es: "Botella de refresco 1,5 L" } }
+  ],
   alu: [
-    { id: "alu250", g: 10, k: "mpe", ad: { tr: "Kutu 250 ml", en: "Can 250 ml", it: "Lattina 250 ml" } },
-    { id: "alu330", g: 12, k: "mpe", ad: { tr: "Kutu 330 ml", en: "Can 330 ml", it: "Lattina 330 ml" } },
-    { id: "alu500", g: 15, k: "mpe", ad: { tr: "Kutu 500 ml", en: "Can 500 ml", it: "Lattina 500 ml" } }
+    { id: "alu250", ml: 250, g: 10, k: "mpe", ad: { tr: "Kutu 250 ml", en: "Can 250 ml", it: "Lattina 250 ml" } },
+    { id: "alu330", ml: 330, g: 12, k: "mpe", ad: { tr: "Kutu 330 ml", en: "Can 330 ml", it: "Lattina 330 ml" } },
+    { id: "alu500", ml: 500, g: 15, k: "mpe", ad: { tr: "Kutu 500 ml", en: "Can 500 ml", it: "Lattina 500 ml" } }
   ],
   cam: [
     { id: "camLong", g: 180, k: "abi",  ad: { tr: "Standart longneck bira şişesi (330–355 ml)", en: "Standard longneck beer bottle (330–355 ml)", it: "Bottiglia longneck standard (330–355 ml)" } },
     { id: "cam500",  g: 300, k: "oi",   ad: { tr: "Hafif bira şişesi 500 ml", en: "Lightweight beer bottle 500 ml", it: "Bottiglia di birra leggera 500 ml" } },
     { id: "cam750",  g: 450, k: "feve", ad: { tr: "Şarap şişesi 750 ml (Avrupa ort.)", en: "Wine bottle 750 ml (EU average)", it: "Bottiglia di vino 750 ml (media UE)" } }
   ]
+};
+// Su ve gazlı içecek şişelerinin küçük parçaları (yalnızca bu iki ürün grubunda kullanılır)
+const KAPAK_AD = { tr: "Şişe kapağı", en: "Bottle cap", it: "Tappo", de: "Flaschenverschluss", es: "Tapón" };
+const ETIKET_AD = { tr: "Şişe etiketi", en: "Bottle label", it: "Etichetta", de: "Flaschenetikett", es: "Etiqueta" };
+const TIPIK_PARCA = {
+  su: {
+    cap:   { hdpe: { g: 1.4, n: 71, q: [1.3, 2] }, plastik: { g: 2, n: 19, q: [1.8, 2] } },
+    label: { pp: { g: 0.4, n: 25, q: [0.1, 0.5] }, plastik: { g: 0.4, n: 32, q: [0.3, 0.6] }, kagit: { g: 0.8, n: 18, q: [0.7, 1.2] } }
+  },
+  gazli: {
+    cap:   { hdpe: { g: 2, n: 39, q: [1.7, 2.2] }, plastik: { g: 2, n: 21, q: [1.8, 2.8] } },
+    label: { plastik: { g: 0.6, n: 29, q: [0.4, 1] }, kagit: { g: 1, n: 8, q: [0.4, 1] } }
+  }
 };
 
 // ---------------------------------------------------------------------

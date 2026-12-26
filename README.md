@@ -23,6 +23,7 @@ Kodu değiştirince `sw.js` içindeki `SURUM` değerini ve `index.html` ile `sw.
 ## Veri kaynakları
 - Karbon: UK DESNZ & Defra, GHG conversion factors 2026 (Material use)
 - Ürünler: Open Food Facts
+- Tahmini PET şişe, kapak ve etiket ağırlıkları: Open Food Facts'te ölçülmüş ağırlıkların ortancası (26 Aralık 2026)
 - Harita: OpenStreetMap / Overpass API
 - Ülke bilgileri: `data.js` içinde her maddenin yanındaki linkler (Aralık 2026 itibarıyla)
 

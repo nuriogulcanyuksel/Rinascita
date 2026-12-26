@@ -663,17 +663,39 @@ function bilesenleriCikar(p) {
 }
 
 // Ağırlığı bilinmeyen bileşen için sunulabilecek tahmini tipler (kaynaklı, bkz. data.js)
+// Ürün su mu, gazlı içecek mi? (Open Food Facts kategorisi; başka ürünlerde null)
+function icecekGrubu() {
+  const k = (sonUrun && sonUrun.p && sonUrun.p.categories_hierarchy) || [];
+  return k.includes("en:sodas") ? "gazli" : k.includes("en:waters") ? "su" : null;
+}
 function tahminiTipler(b) {
-  const v = turBilgi(b.tur).veri;
+  const v = turBilgi(b.tur).veri, grup = icecekGrubu();
+  const parca = grup && (TIPIK_PARCA[grup][{ lid: "cap", sleeve: "label" }[b.sekil] || b.sekil] || {})[b.tur];
+  if (parca) return [{ ...parca, id: "parca", ad: ml(["cap", "lid"].includes(b.sekil) ? KAPAK_AD : ETIKET_AD) }];
+  if (v === "pet") {
+    if (![null, "bottle"].includes(b.sekil)) return [];
+    return TIPIK_AGIRLIK.pet.filter(x => !grup || x.grup === grup).map(x => ({ ...x, ad: ml(x.ad) }));
+  }
   const uygunSekil = { alu: [null, "can"], cam: [null, "bottle"] }[v];   // tipik ağırlıklar yalnızca bu şekiller için
   if (!uygunSekil || !uygunSekil.includes(b.sekil)) return [];
-  return (TIPIK_AGIRLIK[v] || []).map(x => ({ id: x.id, g: x.g, ad: ml(x.ad), kaynak: AGIRLIK_KAYNAK[x.k].ad }));
+  return (TIPIK_AGIRLIK[v] || []).map(x => ({ id: x.id, g: x.g, ml: x.ml, ad: ml(x.ad), kaynak: AGIRLIK_KAYNAK[x.k].ad }));
+}
+// Kullanıcı seçim yapmadıysa: hacim (ve PET'te ürün türü) tam uyuyorsa tahmini tip kendiliğinden seçilir.
+// tahminSecim[i]: undefined = dokunulmadı, null = "Bilmiyorum", metin = seçilen tip
+function secilenTip(b, i) {
+  const tipler = tahminiTipler(b);
+  if (tahminSecim[i] !== undefined) return tipler.find(x => x.id === tahminSecim[i]) || null;
+  const parca = tipler.find(x => x.id === "parca");
+  if (parca) return parca;
+  const m = sonUrun && sonUrun.p ? miktarBul(sonUrun.p) : null;
+  if (!m || m.u !== "ml" || (turBilgi(b.tur).veri === "pet" && !icecekGrubu())) return null;
+  return tipler.find(x => x.ml && x.ml === Math.round(m.q / b.adet)) || null;
 }
 // Bileşenin geçerli ağırlığı: kayıttaki ağırlık ya da kullanıcının seçtiği tahmini tip
 function etkinBilesenler() {
   return sonBilesenler.map((b, i) => {
     if (b.g) return { ...b, tahmini: false };
-    const tip = tahminiTipler(b).find(x => x.id === tahminSecim[i]);
+    const tip = secilenTip(b, i);
     return tip ? { ...b, g: tip.g, tahmini: true } : { ...b, g: null, tahmini: false };
   });
 }
@@ -924,6 +946,10 @@ function urunKartiGoster(kaydir) {
   const bilesenHtml = liste.map((b, i) => {
     const v = bilesenVeri(b);
     const tipler = !sonBilesenler[i].g && v ? tahminiTipler(b) : [];
+    const secili = tipler.length ? secilenTip(sonBilesenler[i], i) : null;
+    const kaynakNot = secili && secili.n ? kacis(t("offOrtanca", { n: secili.n, a: sayi(secili.q[0], 1), b: sayi(secili.q[1], 1) }))
+      : tipler.some(x => x.n) ? `${kacis(t("kaynak"))}: Open Food Facts`
+      : `${kacis(t("agirlikKaynakNot"))} ${[...new Set(tipler.map(x => x.kaynak))].map(kacis).join(" · ")}`;
     let agirlik;
     if (b.g) agirlik = `${sayi(b.g, 2)} g${b.adet > 1 ? ` ×${b.adet}` : ""} · ${kacis(b.tahmini ? t("tahmini") : t("kayitliAgirlik"))}`;
     else agirlik = kacis(t("agirlikBilinmiyor"));
@@ -933,10 +959,10 @@ function urunKartiGoster(kaydir) {
       <span class="malzeme-ikon">${IKON[katOf(b)]}</span>
       <div><b>${kacis(sekilAdi(b))}: ${kacis(turAdi(b))}</b>
         <small>${agirlik}</small>${co2 ? `<small>${co2}</small>` : ""}
-        ${tipler.length ? `<p class="not" style="margin:6px 0 0">${kacis(t("tahminiSec"))}</p>
-          <div class="cipler">${tipler.map(x => `<label><input type="radio" name="tip${i}" value="${x.id}" ${tahminSecim[i] === x.id ? "checked" : ""}>${kacis(x.ad)} · ${sayi(x.g)} g</label>`).join("")}
-          <label><input type="radio" name="tip${i}" value="" ${!tahminSecim[i] ? "checked" : ""}>${kacis(t("bilmiyorum"))}</label></div>
-          <small>${kacis(t("agirlikKaynakNot"))} ${[...new Set(tipler.map(x => x.kaynak))].map(kacis).join(" · ")}</small>` : ""}
+        ${secili && secili.id === "parca" ? `<small>${kaynakNot}</small>` : tipler.length ? `<p class="not" style="margin:6px 0 0">${kacis(t(secili && tahminSecim[i] === undefined ? "otoTahmin" : "tahminiSec"))}</p>
+          <div class="cipler">${tipler.map(x => `<label><input type="radio" name="tip${i}" value="${x.id}" ${secili && secili.id === x.id ? "checked" : ""}>${kacis(x.ad)} · ${sayi(x.g, 1)} g</label>`).join("")}
+          <label><input type="radio" name="tip${i}" value="" ${!secili ? "checked" : ""}>${kacis(t("bilmiyorum"))}</label></div>
+          <small>${kaynakNot}</small>` : ""}
       </div></div>`;
   }).join("");
 
@@ -986,7 +1012,7 @@ function urunKartiGoster(kaydir) {
   if ($("altBtn")) { $("altBtn").addEventListener("click", alternatifBul); altCiz(); }
 
   sonBilesenler.forEach((_, i) => document.querySelectorAll(`input[name="tip${i}"]`).forEach(r =>
-    r.addEventListener("change", () => { tahminSecim[i] = r.value || undefined; urunKartiGoster(false); })));
+    r.addEventListener("change", () => { tahminSecim[i] = r.value || null; urunKartiGoster(false); })));
   $("adetEksi").addEventListener("click", () => { urunAdet = Math.max(1, urunAdet - 1); $("adetDeger").textContent = urunAdet; });
   $("adetArti").addEventListener("click", () => { urunAdet++; $("adetDeger").textContent = urunAdet; });
   const kalem = () => ({
